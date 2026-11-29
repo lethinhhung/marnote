@@ -37,8 +37,8 @@ export async function loadSearchIndex(tree: WorkspaceTree, read: (root: string, 
 }
 
 export function searchWorkspace(entries: Entry[] = [], query: string, contents: Record<string, string> = {}): SearchResults {
-  if (!query.trim()) return { notes: [], folders: [], tags: [] };
   const filter = parseSearchQuery(query);
+  if (!filter.text && !filter.tag && !filter.folder && !filter.type) return { notes: [], folders: [], tags: [] };
   const all = flattenEntries(entries);
   const words = filter.text.split(/\s+/).filter(Boolean);
   const notes = all.filter(isMarkdown).filter(entry => folderMatches(entry.path, filter.folder) && (!filter.type || filter.type === "note"))
