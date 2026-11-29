@@ -22,7 +22,8 @@ export function setColumnAlignment(editor: Editor, align: TableAlignment) {
     const targetCellPos = map.map[row * map.width + column];
     if (updated.has(targetCellPos)) continue;
     updated.add(targetCellPos);
-    const cell = table.nodeAt(targetCellPos);
+    const nodeAtPos = table.nodeAt(targetCellPos);
+    const cell = nodeAtPos?.type.name === "tableRow" ? nodeAtPos.firstChild : nodeAtPos;
     if (!cell) continue;
     const pos = tablePos + 1 + targetCellPos;
     transaction.setNodeMarkup(pos, undefined, { ...cell.attrs, align });

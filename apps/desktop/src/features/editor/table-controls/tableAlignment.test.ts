@@ -39,12 +39,8 @@ function tableDocWithColumnAligned(columnAlignments: (string | null)[]): Node {
   return schema.nodes.doc.create(null, schema.nodes.table.create(null, rows));
 }
 
-function createEditorState(doc: Node) {
+function createEditorState(doc: Node, textPos = 5) {
   const base = EditorState.create({ schema, doc });
-  // Find position inside the first cell's text content
-  // doc(1) -> table(1) -> tableRow(1) -> tableCell(1) -> paragraph(1) -> text
-  // Position 5 is inside the text node "a"
-  const textPos = 5;
   const state = base.apply(base.tr.setSelection(TextSelection.create(doc, textPos)));
   const dispatch = vi.fn<(transaction: Transaction) => void>();
   return { editor: { state, view: { dispatch } } as unknown as Editor, dispatch };
@@ -85,5 +81,54 @@ describe("setColumnAlignment", () => {
 
     expect(setColumnAlignment(editor, "left")).toBe(false);
     expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("preserves colspan when aligning a column containing a colspan cell", () => {
+    const cell = (value: string, align: string | null = null, colspan: number = 1) => schema.nodes.tableCell.create(
+      { align, colspan }, schema.nodes.paragraph.create(null, schema.text(value)),
+    );
+
+    // Valid table: both rows have 2 visual columns
+    // Row 1: Cell A (colspan=2) -> occupies visual columns 0,1
+    // Row 2: Cell C (colspan=1), Cell D (colspan=1) -> occupies visual columns 0,1
+    const row1 = schema.nodes.tableRow.create(null, [
+      cell("A", null, 2),  // colspan=2
+    ]);
+    const row2 = schema.nodes.tableRow.create(null, [
+      cell("C"),
+      cell("D"),
+    ]);
+
+    const doc = schema.nodes.doc.create(null, schema.nodes.table.create(null, [row1, row2]));
+
+    // Find position inside Cell A
+    let aPos = -1;
+    doc.descendants((node, pos) => {
+      if (node.type.name === "text" && node.text === "A") {
+        aPos = pos;
+        return false;
+      }
+      return true;
+    });
+
+    expect(aPos).toBeGreaterThan(0);
+
+    const { editor, dispatch } = createEditorState(doc, aPos);
+
+    // Apply alignment - should align visual column 0 (Cell A)
+    const result = setColumnAlignment(editor, "center");
+    expect(result).toBe(true);
+    expect(dispatch).toHaveBeenCalledTimes(1);
+
+    const tr = dispatch.mock.calls[0][0] as Transaction;
+    const aligns = alignments(tr);
+    // Expected: A=center (colspan=2 preserved), C=center, D=null
+    expect(aligns).toEqual(["center", "center", null]);
+
+    // Verify colspan is preserved on Cell A
+    const table = tr.doc.firstChild!;
+    const row1Node = table.firstChild!;
+    const cellA = row1Node.firstChild!;
+    expect(cellA.attrs.colspan).toBe(2);
   });
 });
