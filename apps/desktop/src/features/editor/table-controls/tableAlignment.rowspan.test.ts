@@ -1,8 +1,8 @@
-import { Schema, type Node } from "@tiptap/pm/model";
-import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state";
-import { describe, expect, it, vi } from "vitest";
-import type { Editor } from "@tiptap/react";
+import { Schema } from "@tiptap/pm/model";
+import { type Transaction } from "@tiptap/pm/state";
+import { describe, expect, it } from "vitest";
 import { setColumnAlignment } from "./tableAlignment";
+import { createEditorState, alignments } from "./tableTestHelpers";
 
 const schema = new Schema({
   topNode: "doc",
@@ -18,19 +18,6 @@ const schema = new Schema({
     },
   },
 });
-
-function createEditorState(doc: Node, textPos: number) {
-  const base = EditorState.create({ schema, doc });
-  const state = base.apply(base.tr.setSelection(TextSelection.create(doc, textPos)));
-  const dispatch = vi.fn<(transaction: Transaction) => void>();
-  return { editor: { state, view: { dispatch } } as unknown as Editor, dispatch };
-}
-
-function alignments(transaction: Transaction): (string | null)[] {
-  const result: (string | null)[] = [];
-  transaction.doc.firstChild?.forEach((row) => row.forEach((cell) => result.push(cell.attrs.align)));
-  return result;
-}
 
 describe("setColumnAlignment with rowspan", () => {
   it("aligns the correct visual column when rowspan is present", () => {
@@ -63,7 +50,7 @@ describe("setColumnAlignment with rowspan", () => {
 
     expect(cPos).toBeGreaterThan(0);
 
-    const { editor, dispatch } = createEditorState(doc, cPos);
+    const { editor, dispatch } = createEditorState(schema, doc, cPos);
 
     // Apply alignment - should align visual column 1 (Cell B and Cell C)
     const result = setColumnAlignment(editor, "center");
@@ -105,7 +92,7 @@ describe("setColumnAlignment with rowspan", () => {
 
     expect(aPos).toBeGreaterThan(0);
 
-    const { editor, dispatch } = createEditorState(doc, aPos);
+    const { editor, dispatch } = createEditorState(schema, doc, aPos);
 
     // Apply alignment - should align visual column 0 (Cell A only, since it spans both rows)
     const result = setColumnAlignment(editor, "right");
