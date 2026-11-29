@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWorkspaceTree, calculateNoteStats, calculateReadingTime, countCharacters, countWords, extractNoteLinks, getWelcomeMessage, isDocumentationPath, normalizeWorkspacePath, resolveNoteLink } from "./index";
+import { buildWorkspaceTree, calculateNoteStats, calculateReadingTime, countCharacters, countWords, emojiForShortcode, emojiShortcodeMap, emojiShortcodes, extractNoteLinks, getWelcomeMessage, isDocumentationPath, matchingEmojiShortcodes, normalizeWorkspacePath, resolveNoteLink } from "./index";
 
 describe("getWelcomeMessage", () => {
   it("returns a short introduction to Marnote", () => {
@@ -97,6 +97,34 @@ describe("note statistics", () => {
         characters: 0,
         readingTimeMinutes: 1,
       });
+    });
+  });
+
+  describe("emoji shortcodes", () => {
+    it("returns the emoji for a known shortcode regardless of case", () => {
+      expect(emojiForShortcode("smile")).toBe("😄");
+      expect(emojiForShortcode("SMILE")).toBe("😄");
+      expect(emojiForShortcode("Heart")).toBe("❤️");
+    });
+
+    it("returns undefined for an unknown or empty shortcode", () => {
+      expect(emojiForShortcode("not-a-shortcode")).toBeUndefined();
+      expect(emojiForShortcode("")).toBeUndefined();
+    });
+
+    it("exposes the full shortcode list and map", () => {
+      expect(emojiShortcodes).toContain("smile");
+      expect(emojiShortcodes).toContain("heart");
+      expect(emojiShortcodes).toContain("pizza");
+      expect(emojiShortcodeMap["heart"]).toBe("❤️");
+      expect(emojiShortcodeMap["pizza"]).toBe("🍕");
+    });
+
+    it("matches shortcodes case-insensitively and caps results at eight", () => {
+      expect(matchingEmojiShortcodes("HEART")).toContain("heart");
+      expect(matchingEmojiShortcodes("qt")).toEqual([]);
+      expect(matchingEmojiShortcodes("")).toHaveLength(8);
+      expect(matchingEmojiShortcodes("a").length).toBeLessThanOrEqual(8);
     });
   });
 });
