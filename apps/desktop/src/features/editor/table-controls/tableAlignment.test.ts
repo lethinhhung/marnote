@@ -1,8 +1,8 @@
 import { Schema, type Node } from "@tiptap/pm/model";
-import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state";
+import { type Transaction } from "@tiptap/pm/state";
 import { describe, expect, it, vi } from "vitest";
-import type { Editor } from "@tiptap/react";
 import { setColumnAlignment } from "./tableAlignment";
+import { createEditorState, alignments } from "./tableTestHelpers";
 
 const schema = new Schema({
   topNode: "doc",
@@ -19,19 +19,17 @@ const schema = new Schema({
   },
 });
 
+function cell(value: string, align: string | null = null) {
+  return schema.nodes.tableCell.create({ align }, schema.nodes.paragraph.create(null, schema.text(value)));
+}
+
 function tableDoc(firstAlignment: string | null = null): Node {
-  const cell = (value: string, align: string | null = null) => schema.nodes.tableCell.create(
-    { align }, schema.nodes.paragraph.create(null, schema.text(value)),
-  );
   const rows = [[cell("a", firstAlignment), cell("b")], [cell("c"), cell("d")]]
     .map((cells) => schema.nodes.tableRow.create(null, cells));
   return schema.nodes.doc.create(null, schema.nodes.table.create(null, rows));
 }
 
 function tableDocWithColumnAligned(columnAlignments: (string | null)[]): Node {
-  const cell = (value: string, align: string | null = null) => schema.nodes.tableCell.create(
-    { align }, schema.nodes.paragraph.create(null, schema.text(value)),
-  );
   const rows = [
     [cell("a", columnAlignments[0]), cell("b", columnAlignments[1])],
     [cell("c", columnAlignments[0]), cell("d", columnAlignments[1])],
@@ -39,21 +37,8 @@ function tableDocWithColumnAligned(columnAlignments: (string | null)[]): Node {
   return schema.nodes.doc.create(null, schema.nodes.table.create(null, rows));
 }
 
-function createEditorState(doc: Node, textPos = 5) {
-  const base = EditorState.create({ schema, doc });
-  const state = base.apply(base.tr.setSelection(TextSelection.create(doc, textPos)));
-  const dispatch = vi.fn<(transaction: Transaction) => void>();
-  return { editor: { state, view: { dispatch } } as unknown as Editor, dispatch };
-}
-
 function setup(doc = tableDoc()) {
-  return createEditorState(doc);
-}
-
-function alignments(transaction: Transaction): (string | null)[] {
-  const result: (string | null)[] = [];
-  transaction.doc.firstChild?.forEach((row) => row.forEach((cell) => result.push(cell.attrs.align)));
-  return result;
+  return createEditorState(schema, doc);
 }
 
 describe("setColumnAlignment", () => {
@@ -68,8 +53,7 @@ describe("setColumnAlignment", () => {
   it("does not dispatch when the requested alignment makes no document change", () => {
     const dispatch = vi.fn<(transaction: Transaction) => void>();
     // Both cells in column 0 already have "left" alignment
-    const doc = tableDocWithColumnAligned(["left", null]);
-    const { editor } = createEditorState(doc);
+    const { editor } = createEditorState(schema, tableDocWithColumnAligned(["left", null]));
     editor.view.dispatch = dispatch;
 
     // Mock the transaction to have docChanged = false
@@ -113,7 +97,7 @@ describe("setColumnAlignment", () => {
 
     expect(aPos).toBeGreaterThan(0);
 
-    const { editor, dispatch } = createEditorState(doc, aPos);
+    const { editor, dispatch } = createEditorState(schema, doc, aPos);
 
     // Apply alignment - should align visual column 0 (Cell A)
     const result = setColumnAlignment(editor, "center");
