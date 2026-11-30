@@ -30,7 +30,8 @@ export function resizeTarget(editor: Editor, host: HTMLElement, event: PointerEv
   if (column < 0 || column >= map.width) return null;
   const row = map.findCell(cellPos).top;
   const targetCellPos = map.map[row * map.width + column];
-  const targetCell = table.nodeAt(targetCellPos);
+  const nodeAtTarget = table.nodeAt(targetCellPos);
+    const targetCell = nodeAtTarget?.type.name === "tableRow" ? nodeAtTarget.firstChild : nodeAtTarget;
   const targetDOM = editor.view.nodeDOM(tablePos + 1 + targetCellPos) as HTMLTableCellElement | null;
   const widthIndex = column - map.colCount(targetCellPos);
   const startWidth = targetCell?.attrs.colwidth?.[widthIndex] || targetDOM?.getBoundingClientRect().width || bounds.width;
@@ -47,7 +48,8 @@ export function applyColumnWidth(editor: Editor, gesture: ResizeGesture, width: 
     const cellPos = map.map[row * map.width + gesture.column];
     if (updated.has(cellPos)) continue;
     updated.add(cellPos);
-    const cell = table.nodeAt(cellPos);
+    const nodeAtCell = table.nodeAt(cellPos);
+    const cell = nodeAtCell?.type.name === "tableRow" ? nodeAtCell.firstChild : nodeAtCell;
     if (!cell) continue;
     const index = gesture.column - map.colCount(cellPos);
     const colwidth = cell.attrs.colwidth ? [...cell.attrs.colwidth] : Array(cell.attrs.colspan).fill(0);

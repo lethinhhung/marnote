@@ -79,7 +79,7 @@ export function useSlashMenu({
     setSlash(null);
   };
 
-  const keys = (event: KeyboardEvent) => {
+  const keys = (event: KeyboardEvent, onSelect: (id: string) => void = insert) => {
     const editor = editorRef.current;
     if (!slash || !editor || !(event.target as HTMLElement).closest(".ProseMirror")) return;
     const ids = matchingSlashIds(slash.query);
@@ -94,7 +94,7 @@ export function useSlashMenu({
     }
     if (event.key === "Enter") {
       event.preventDefault();
-      if (ids[selected]) insert(ids[selected]);
+      if (ids[selected]) onSelect(ids[selected]);
     }
   };
 
