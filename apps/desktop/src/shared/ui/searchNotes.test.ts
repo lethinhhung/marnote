@@ -72,6 +72,11 @@ describe("searchWorkspace", () => {
     expect(searchWorkspace(entries, "")).toEqual({ notes: [], folders: [], tags: [] });
   });
 
+  it("returns empty results for a query that parses to no filters", () => {
+    expect(searchWorkspace(entries, "#")).toEqual({ notes: [], folders: [], tags: [] });
+    expect(searchWorkspace(entries, "   #   ")).toEqual({ notes: [], folders: [], tags: [] });
+  });
+
   it("excludes non-markdown files", () => {
     const result = searchWorkspace(entries, "data");
     expect(result.notes.map((n) => n.entry.name)).not.toContain("data.txt");

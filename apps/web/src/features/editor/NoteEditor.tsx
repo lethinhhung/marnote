@@ -13,6 +13,8 @@ import type { Entry } from "../../shared/domain/workspace";
 import { BacklinksPanel } from "./links/BacklinksPanel";
 import { useEditorEmoji } from "./useEditorEmoji";
 import { InlineEmojiMenu } from "./InlineEmojiMenu";
+import { SlashMenu } from "./slash-menu/SlashMenu";
+import { useSlashMenu } from "./slash-menu/useSlashMenu";
 
 type Props = {
   value: string;
@@ -28,6 +30,7 @@ type Props = {
 export function NoteEditor({ value, onChange, source, heading, path = "", rootPath = "", entries = [], onNavigate = () => {} }: Props) {
   const editorRef = useRef<Editor | null>(null);
   const emoji = useEditorEmoji({ editorRef });
+  const slash = useSlashMenu({ editorRef, onEmoji: emoji.openPicker });
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ codeBlock: false }),
@@ -45,6 +48,7 @@ export function NoteEditor({ value, onChange, source, heading, path = "", rootPa
     },
     onUpdate: ({ editor: current }) => {
       onChange(current.getMarkdown());
+      slash.handleEditorUpdate();
       emoji.update();
     },
   });
@@ -57,9 +61,9 @@ export function NoteEditor({ value, onChange, source, heading, path = "", rootPa
   }
 
   return (
-    <div className="editor-canvas" onKeyDownCapture={emoji.keys}>
+    <div className="editor-canvas" onKeyDownCapture={event => { slash.keys(event); emoji.keys(event); }}>
       <div className="note-heading">{heading}</div>
-      {editor ? <><EditorContent editor={editor} />{emoji.menu && !source && <InlineEmojiMenu mode={emoji.menu.mode} query={emoji.menu.query} matches={emoji.matches} selected={emoji.selected} position={{ top: emoji.menu.top, left: emoji.menu.left }} onChoose={emoji.choose} onClose={emoji.close} />}</> : <div>Loading editor…</div>}
+      {editor ? <><EditorContent editor={editor} />{slash.slash && <SlashMenu query={slash.slash.query} selected={slash.selected} keyboardNavigation={slash.slashKeyboardNavigation} position={{ top: slash.slash.top, left: slash.slash.left, maxHeight: slash.slash.maxHeight }} onSelect={slash.insert} onHover={index => { slash.setSlashKeyboardNavigation(false); slash.setSelected(index); }} onScroll={() => slash.setSlashKeyboardNavigation(true)} />}{emoji.menu && !source && <InlineEmojiMenu mode={emoji.menu.mode} query={emoji.menu.query} matches={emoji.matches} selected={emoji.selected} position={{ top: emoji.menu.top, left: emoji.menu.left }} onChoose={emoji.choose} onClose={emoji.close} />}</> : <div>Loading editor…</div>}
       <BacklinksPanel rootPath={rootPath} path={path} entries={entries} onOpen={target => onNavigate(target, "file")} />
     </div>
   );

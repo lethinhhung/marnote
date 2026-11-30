@@ -5,8 +5,10 @@ import { slashPosition } from "./slashPosition";
 
 export function useSlashMenu({
   editorRef,
+  onEmoji,
 }: {
   editorRef: RefObject<Editor | null>;
+  onEmoji?: (from: number, to: number) => void;
 }) {
   const [slash, setSlash] = useState<SlashState | null>(null);
   const [selected, setSelected] = useState(0);
@@ -16,7 +18,9 @@ export function useSlashMenu({
     const editor = editorRef.current;
     if (!editor) return;
     const { $from } = editor.state.selection;
-    const match = $from.parent.type.name === "paragraph" && $from.parent.textContent.match(/(?:^|\s)\/([\w-]*)$/);
+    if ($from.parent.type.name !== "paragraph") { setSlash(null); return; }
+    const textBeforeCursor = $from.parent.textContent.slice(0, $from.parentOffset);
+    const match = textBeforeCursor.match(/(?:^|\s)\/([\w-]*)$/);
     if (!match) { setSlash(null); return; }
     const from = $from.pos - match[1].length - 1;
     setSlash({ query: match[1], from, to: $from.pos, ...slashPosition(editor, $from.pos, match[1]) });
@@ -61,6 +65,7 @@ export function useSlashMenu({
   const insert = (id: string) => {
     const editor = editorRef.current;
     if (!editor || !slash) return;
+    if (id === "emoji") { setSlash(null); onEmoji?.(slash.from, slash.to); return; }
     const chain = editor.chain().focus().deleteRange({ from: slash.from, to: slash.to });
     if (id === "paragraph") chain.setParagraph().run();
     else if (id.startsWith("heading")) chain.setHeading({ level: Number(id.slice(-1)) as 1 | 2 | 3 }).run();

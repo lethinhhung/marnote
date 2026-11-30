@@ -343,7 +343,7 @@ body[data-block-dragging="true"], body[data-block-dragging="true"] * { cursor: g
 .theme-toggle svg { display: block; }
 .theme-toggle:hover { background: #f0f1ec; color: #405b46; }
 @media (max-width: 760px) { .app-layout { display: flex; } .sidebar { width: clamp(190px, 28vw, 214px); flex-basis: clamp(190px, 28vw, 214px); padding: 14px 6px; border-right: 1px solid #e9e8e3; border-bottom: 0; } .workspace { min-width: 0; } .welcome { margin: 30px 20px 0; } .empty-note-state { padding: 24px 18px 36px; } }
-@media (max-width: 640px) { .note-heading, .editor-prose, .markdown-source { width: calc(100% - 44px); } .note-heading { padding: 28px 12px 14px; } .editor-prose, .markdown-source { min-height: 55vh; padding: 8px 12px 30px; } .source-toggle { flex: 0 0 auto; } .note-footer { gap: 10px; padding: 0 11px; font-size: 9px; } .note-footer-stats { gap: 4px; } }
+@media (max-width: 640px) { .note-heading, .editor-prose, .markdown-source, .backlinks-panel { width: calc(100% - 44px); } .note-heading { padding: 28px 12px 14px; } .editor-prose, .markdown-source { min-height: 55vh; padding: 8px 12px 30px; } .source-toggle { flex: 0 0 auto; } .note-footer { gap: 10px; padding: 0 11px; font-size: 9px; } .note-footer-stats { gap: 4px; } }
 .topbar { min-width: 0; }
 .address { flex: 0 1 auto; }
 .address-brand { color: #353b35; font-size: 12px; font-weight: 700; }
@@ -363,7 +363,7 @@ body[data-block-dragging="true"], body[data-block-dragging="true"] * { cursor: g
 .search-results button:hover { background: #f1f3ed; }
 .search-results button small { grid-column: 2; overflow: hidden; color: #92968d; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .search-results p { margin: 0; padding: 10px; color: #92968d; font-size: 12px; }
-@media (max-width: 760px) { .topbar { gap: 9px; padding: 0 10px; } .address { min-width: 0; gap: 5px; } .address-part { gap: 5px; } .global-search { height: 24px; min-width: 0; flex-basis: 120px; } }.backlinks-panel { max-width: 760px; margin: 36px auto 24px; padding-top: 18px; border-top: 1px solid #e8e5df; color: #666b62; font-size: 12px; }
+@media (max-width: 760px) { .topbar { gap: 9px; padding: 0 10px; } .address { min-width: 0; gap: 5px; } .address-part { gap: 5px; } .global-search { height: 24px; min-width: 0; flex-basis: 120px; } }.backlinks-panel { width: min(920px, calc(100% - 48px)); margin: 36px auto 24px; padding-top: 18px; border-top: 1px solid #e8e5df; color: #666b62; font-size: 12px; }
 .backlinks-panel h2 { margin: 0 0 10px; color: #555d53; font: 600 15px Newsreader, Georgia, serif; }
 .backlinks-panel p { margin: 0; }
 .backlinks-panel ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -371,6 +371,14 @@ body[data-block-dragging="true"], body[data-block-dragging="true"] * { cursor: g
 .backlinks-panel button { padding: 0; border: 0; background: none; color: #405b46; font: inherit; font-weight: 600; cursor: pointer; }
 .backlinks-panel button:hover { text-decoration: underline; }
 .backlinks-panel li span { overflow: hidden; color: #8b8e86; text-overflow: ellipsis; white-space: nowrap; }
+.slash-menu { position: fixed; z-index: 50; width: min(270px, calc(100vw - 24px)); overflow-y: auto; padding: 7px; border: 1px solid #e9e8e3; border-radius: 10px; background: #fff; box-shadow: 0 12px 36px rgba(32,37,30,.13); }
+.slash-menu-heading { padding: 8px 9px 6px; color: #a0a198; font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.slash-option { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 7px; background: transparent; color: #464b43; text-align: left; cursor: pointer; }
+.slash-option:hover, .slash-option.selected { background: #f3f4ef; }
+.slash-menu.keyboard-navigation .slash-option:hover:not(.selected) { background: transparent; }
+.slash-icon { width: 29px; height: 29px; display: grid; place-items: center; border: 1px solid #eeede8; border-radius: 6px; color: #737c6f; }
+.slash-label { font-size: 12px; font-weight: 600; }
+.slash-label small { display: block; margin-top: 2px; color: #999b92; font-size: 10px; font-weight: 400; }
 .toast-notice { position: fixed; z-index: 130; top: max(14px, env(safe-area-inset-top)); left: 50%; display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(520px, calc(100vw - 28px)); padding: 10px 12px 10px 22px; transform: translateX(-50%); border: 1px solid #e9c9c2; border-radius: 999px; background: #fff9f6; box-shadow: 0 8px 28px #292c2726; color: #814237; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; animation: toast-enter 180ms ease-out; }
 .toast-notice button { display: grid; flex: 0 0 38px; width: 38px; height: 38px; place-items: center; border: 0; border-radius: 999px; background: #526b58; color: #fffdf9; cursor: pointer; }
 .toast-notice button:hover { background: #435a49; }
