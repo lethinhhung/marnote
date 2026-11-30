@@ -2,6 +2,21 @@
 
 Notable user-facing changes are recorded here for each release. Add a dated version section before creating its release tag, using `## [X.Y.Z] - YYYY-MM-DD`.
 
+## [0.5.1] - 2026-11-30
+
+### Improved
+
+- Improve editor slash menus, link selection, table controls, emoji insertion, and note search across desktop and web.
+- Make workspace refresh and file creation behavior more reliable.
+
+### Fixed
+
+- Fix slash menu placement and backlinks panel width in the web editor, and correct link selection in the desktop editor.
+
+### Compatibility
+
+- Existing Markdown workspaces need no migration. macOS builds remain ad-hoc signed and not notarized, so first launch may require approval in Privacy & Security settings.
+
 ## Unreleased
 
 ## [0.5.0] - 2026-11-26
