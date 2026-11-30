@@ -17,11 +17,10 @@ fn current_timestamp_ms() -> u128 {
 
 pub fn create_markdown(root_path: &str, path: &str, content: &str) -> Result<String, String> {
     let r = root(root_path)?;
-    if std::path::Path::new(path)
+    let extension = std::path::Path::new(path)
         .extension()
-        .and_then(|s| s.to_str())
-        != Some("md")
-    {
+        .and_then(|s| s.to_str());
+    if extension.is_none_or(|ext| ext.to_lowercase() != "md") {
         return Err("Expected a .md path".into());
     }
     let mut suffix = 0;
