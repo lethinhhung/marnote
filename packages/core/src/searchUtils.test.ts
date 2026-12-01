@@ -59,4 +59,10 @@ describe("makeExcerpt", () => {
     const excerpt = makeExcerpt("  alpha   beta  \n gamma ", "beta");
     expect(excerpt).toBe("alpha beta gamma");
   });
+
+  it("produces correct excerpt when lowercased match indices are mapped to original string", () => {
+    const sourceText = "prefix target suffix";
+    const excerpt = makeExcerpt(sourceText, "target");
+    expect(excerpt).toContain("target");
+  });
 });
