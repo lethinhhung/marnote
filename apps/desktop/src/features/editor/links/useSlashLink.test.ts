@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Entry } from "../../../shared/domain/workspace";
+const { openExternalLink } = vi.hoisted(() => ({ openExternalLink: vi.fn() }));
+vi.mock("./linkUrl", () => ({ isExternalUrl: (value: string) => /^[a-z][a-z\d+.-]*:/i.test(value), openExternalLink }));
 import { navigateHref } from "./useSlashLink";
 
 const entries: Entry[] = [
@@ -35,28 +37,22 @@ describe("useSlashLink.navigateHref", () => {
 
   it("falls back to external link for unknown workspace href", () => {
     const onNavigate = vi.fn();
-    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
     navigateHref({ entries, path: "notes/current.md", onNavigate, value: "https://example.com" });
-    expect(openSpy).toHaveBeenCalledWith("https://example.com", "_blank", "noopener,noreferrer");
+    expect(openExternalLink).toHaveBeenCalledWith("https://example.com");
     expect(onNavigate).not.toHaveBeenCalled();
-    openSpy.mockRestore();
   });
 
   it("falls back to external link for mailto scheme", () => {
     const onNavigate = vi.fn();
-    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
     navigateHref({ entries, path: "notes/current.md", onNavigate, value: "mailto:test@example.com" });
-    expect(openSpy).toHaveBeenCalledWith("mailto:test@example.com", "_blank", "noopener,noreferrer");
+    expect(openExternalLink).toHaveBeenCalledWith("mailto:test@example.com");
     expect(onNavigate).not.toHaveBeenCalled();
-    openSpy.mockRestore();
   });
 
   it("falls back to external link for unrecognized relative path", () => {
     const onNavigate = vi.fn();
-    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
     navigateHref({ entries, path: "notes/current.md", onNavigate, value: "unknown.md" });
-    expect(openSpy).toHaveBeenCalledWith("https://unknown.md", "_blank", "noopener,noreferrer");
+    expect(openExternalLink).toHaveBeenCalledWith("https://unknown.md");
     expect(onNavigate).not.toHaveBeenCalled();
-    openSpy.mockRestore();
   });
 });
