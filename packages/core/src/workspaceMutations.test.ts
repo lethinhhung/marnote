@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { updateEntryEmptiness, updateSavedEntry } from "./workspaceMutations";
+import { describe, expect, it, vi } from "vitest";
+import { saveWorkspace, updateEntryEmptiness, updateSavedEntry } from "./workspaceMutations";
 import type { Entry } from "./workspace";
 
 const entries: Entry[] = [
@@ -43,5 +43,26 @@ describe("updateEntryEmptiness", () => {
     expect(result[0]?.isEmpty).toBe(true);
     expect(result[1]?.isEmpty).toBe(false);
     expect(source[0]?.isEmpty).toBe(false);
+  });
+});
+
+describe("saveWorkspace", () => {
+  it("returns ok true and forwards all arguments when the write succeeds", async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    const result = await saveWorkspace(write, "root", "note.md", "# content", "# previous");
+
+    expect(result).toEqual({ ok: true });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write).toHaveBeenCalledWith("root", "note.md", "# content", "# previous");
+  });
+
+  it("returns ok false with the error instead of throwing when the write rejects", async () => {
+    const error = new Error("disk full");
+    const write = vi.fn().mockRejectedValue(error);
+    const result = await saveWorkspace(write, "root", "note.md", "# content", "# previous");
+
+    expect(result).toEqual({ ok: false, error });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write).toHaveBeenCalledWith("root", "note.md", "# content", "# previous");
   });
 });
