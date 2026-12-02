@@ -23,9 +23,9 @@ export function searchWorkspace(entries: Entry[] = [], query: string, contents: 
 }
 
 export function excerptQueryFor(filter: SearchFilter, source: string | undefined): string {
+  if (source === "Tag" && filter.tag) return `${filter.tag} ${filter.text}`.trim();
+  if (source === "Folder" && filter.folder) return `${filter.folder} ${filter.text}`.trim();
   if (filter.text) return filter.text;
-  if (source === "Tag" && filter.tag) return filter.tag;
-  if (source === "Folder" && filter.folder) return filter.folder;
   return "";
 }
 
