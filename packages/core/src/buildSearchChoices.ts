@@ -15,7 +15,16 @@ export type Choice = {
   count?: number;
 };
 
-const commands = ["Quick Capture new note…", "Copy internal link to note", "Copy relative path", "Copy full path"];
+type Command =
+  | { label: string; kind: "capture"; enabled: (tree: WorkspaceTree | null, currentPath: string) => boolean }
+  | { label: string; kind: CopyNoteValue; enabled: (tree: WorkspaceTree | null, currentPath: string) => boolean };
+
+const commands: Command[] = [
+  { label: "Quick Capture new note…", kind: "capture", enabled: (tree) => !!tree },
+  { label: "Copy internal link to note", kind: "link", enabled: (_, currentPath) => !!currentPath },
+  { label: "Copy relative path", kind: "relative-path", enabled: (_, currentPath) => !!currentPath },
+  { label: "Copy full path", kind: "full-path", enabled: (_, currentPath) => !!currentPath },
+];
 
 const isIncompleteFilter = (title: string) => /^\s*(tag|in|type):/i.test(title);
 
@@ -59,13 +68,13 @@ export function buildSearchChoices({
   for (const entry of matches.folders.slice(0, 3))
     result.push({ id: entry.path, label: entry.name, subtitle: entry.path, type: "folder", entry, run: () => onSelect(entry) });
   for (const command of commands.filter(
-    (label) => (label.startsWith("Quick") ? !!tree : !!currentPath) && (!trimmed || label.toLocaleLowerCase().includes(trimmed.toLocaleLowerCase())),
+    (cmd) => cmd.enabled(tree, currentPath) && (!trimmed || cmd.label.toLocaleLowerCase().includes(trimmed.toLocaleLowerCase())),
   ))
     result.push({
-      id: command,
-      label: command,
+      id: command.label,
+      label: command.label,
       type: "command",
-      run: command.startsWith("Quick") ? onCapture : () => onCopy(command.includes("internal link") ? "link" : command.includes("relative") ? "relative-path" : "full-path"),
+      run: command.kind === "capture" ? onCapture : () => onCopy(command.kind),
     });
   for (const tag of matches.tags.slice(0, 6))
     result.push({ id: `tag:${tag.name}`, label: `#${tag.name}`, count: tag.count, type: "tag", run: () => onTagSelect(tag.name) });
