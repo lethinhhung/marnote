@@ -92,9 +92,9 @@ export function useSlashMenu({
       event.preventDefault();
       setSlash(null);
     }
-    if (event.key === "Enter") {
+    if (event.key === "Enter" && ids[selected]) {
       event.preventDefault();
-      if (ids[selected]) onSelect(ids[selected]);
+      onSelect(ids[selected]);
     }
   };
 
