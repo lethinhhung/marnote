@@ -9,6 +9,8 @@
   </p>
 </div>
 
+[![Marnote desktop showing a Markdown roadmap and task checklist. Open the full-size screenshot.](docs/images/marnote-hero.webp)](docs/images/marnote-desktop.png)
+
 Marnote keeps notes as regular Markdown files in folders you control. Work offline, open an existing folder as a workspace, and keep using your files with any editor.
 
 ## Why Marnote
