@@ -103,3 +103,13 @@ fn target_allows_symlink_when_path_is_new() {
     assert!(target(&ws, "new_link.md", false).is_ok());
     fs::remove_dir_all(&ws).unwrap();
 }
+
+#[test]
+fn target_rejects_when_parent_directory_does_not_exist() {
+    let ws = temp_workspace();
+    let result = target(&ws, "nonexistent_folder/file.md", false);
+    assert!(result.is_err());
+    let err = result.unwrap_err();
+    assert_eq!(err, "Parent directory does not exist");
+    fs::remove_dir_all(&ws).unwrap();
+}
