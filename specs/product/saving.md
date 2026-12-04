@@ -7,7 +7,7 @@
 - Provide save status so users can tell when a draft is being written, persisted, or could not be saved.
 - In Automatic mode, attempt to save the current draft before navigation that would replace it or before closing its tab. In Manual mode, switching tabs preserves each draft without a prompt; before switching workspaces, closing tabs, or closing the app, list all unsaved notes with individual Save and Discard buttons, plus Save all, Discard all, and Cancel actions. Individual choices resolve immediately and remove the note from the list. A failed save must preserve the affected draft and prevent that action.
 - Detect external file changes and let users load the disk version or keep their draft before overwriting changed content.
-- Preserve open tabs and their drafts across app restarts, scoped to each workspace.
+- Preserve open tabs and unsaved edits across app restarts, scoped to each workspace. Read the current note content for clean tabs and retain the original content for conflict checks on restored drafts.
 
 ## Modes
 

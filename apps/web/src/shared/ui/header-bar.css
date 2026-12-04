@@ -63,11 +63,20 @@ main.app-shell { width: 100%; height: 100%; min-height: 0; grid-template-rows: 4
   .app-shell .address { flex: 0 1 auto; gap: 5px; font-size: 11px; }
   .app-shell .address-brand { gap: 0; padding-right: 0; font-size: 11px; }
   .app-shell .address-brand svg { width: 17px; height: 17px; }
-  .app-shell .global-search { flex: 1 1 110px; min-width: 0; height: 26px; padding: 0 5px; gap: 5px; }
+  .app-shell .address-path-controls .address-path-collapsed { min-width: 0; }
+  .app-shell .address-path-collapsed summary { gap: 3px; padding: 4px; }
+  .app-shell .global-search { flex: 1 1 26px; min-width: 26px; height: 26px; padding: 0 5px; gap: 5px; }
   .app-shell .global-search input { font-size: 10px; }
   .app-shell .global-search kbd { display: none; }
   .app-shell .header-copy, .app-shell .header-markdown { gap: 0; padding: 6px; }
   .app-shell .header-copy span, .app-shell .header-markdown span { display: none; }
+}
+@media (max-width: 440px) {
+  .app-shell .topbar { gap: 4px; }
+}
+@media (max-width: 380px) {
+  .app-shell .topbar { gap: 3px; padding: 0 6px; }
+  .app-shell .address-brand { display: none; }
 }
 @media (max-height: 560px) {
   html body { padding: 0; }
@@ -81,3 +90,7 @@ main.app-shell { width: 100%; height: 100%; min-height: 0; grid-template-rows: 4
 :root[data-theme="dark"] .app-shell .address-path-options button, :root[data-theme="dark"] .app-shell .address-path-current { color: #e2e5de; }
 :root[data-theme="dark"] .app-shell .address-path-options button:hover, :root[data-theme="dark"] .app-shell .address-path-options button:focus-visible { background: #242824; }
 :root[data-theme="dark"] .app-shell .address-path-collapsed summary:hover, :root[data-theme="dark"] .app-shell .address-path-collapsed[open] summary { background: #292d29; color: #e2e5de; }
+
+.app-shell .header-markdown.linked-mentions-toggle { color: #61675e; }
+:root[data-theme="dark"] .app-shell .header-markdown.linked-mentions-toggle { color: #a2ada0; }
+:root[data-theme="dark"] .app-shell .header-markdown.linked-mentions-toggle:hover { background: #242824; color: #e2e5de; }

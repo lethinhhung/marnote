@@ -36,6 +36,7 @@
 ## Linked mentions
 
 - Below note content, show incoming workspace links in a **Linked mentions** section. Each result shows its note name and path and opens that note. Show a brief loading state and an empty state when no notes link to the current note.
+- The **Linked mentions** button beside the Markdown control toggles the section in both editor views. Show it by default and remember the preference across notes and app restarts.
 
 ## Gaps
 
