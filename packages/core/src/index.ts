@@ -43,14 +43,16 @@ export function calculateReadingTime(words: number): number {
 export interface NoteStats {
   words: number;
   characters: number;
+  lines: number;
   readingTimeMinutes: number;
 }
 
 export function calculateNoteStats(text: string): NoteStats {
   const words = countWords(text);
   const characters = countCharacters(text);
+  const lines = text.split("\n").length;
   const readingTimeMinutes = calculateReadingTime(words);
-  return { words, characters, readingTimeMinutes };
+  return { words, characters, lines, readingTimeMinutes };
 }
 
 export function getWelcomeMessage(): string {

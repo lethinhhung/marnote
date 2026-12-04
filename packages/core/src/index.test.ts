@@ -83,18 +83,24 @@ describe("note statistics", () => {
   });
 
   describe("calculateNoteStats", () => {
-    it("combines word count, character count, and reading time", () => {
+    it("combines word count, character count, line count, and reading time", () => {
       expect(calculateNoteStats("hello world")).toEqual({
         words: 2,
         characters: 11,
+        lines: 1,
         readingTimeMinutes: 1,
       });
+    });
+
+    it("counts blank lines and a trailing newline", () => {
+      expect(calculateNoteStats("first\n\nlast\n").lines).toBe(4);
     });
 
     it("returns zero stats for empty text", () => {
       expect(calculateNoteStats("")).toEqual({
         words: 0,
         characters: 0,
+        lines: 1,
         readingTimeMinutes: 1,
       });
     });
