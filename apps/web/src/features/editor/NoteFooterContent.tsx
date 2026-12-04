@@ -41,8 +41,8 @@ const SaveOptions = ({ saveMode, onSaveModeChange }: { saveMode: Props["saveMode
   <span className="save-mode-control" role="group" aria-label="Save mode"><button type="button" aria-pressed={saveMode === "automatic"} onClick={() => onSaveModeChange("automatic")}>Automatic</button><button type="button" aria-pressed={saveMode === "manual"} onClick={() => onSaveModeChange("manual")}>Manual</button></span>
 );
 
-const Stats = ({ words, characters, readingTimeMinutes, compact }: { words: number; characters: number; readingTimeMinutes: number; compact: boolean }) => (
-  <div className="note-footer-stats"><span>{words.toLocaleString()} words</span><b>·</b><span>{characters.toLocaleString()} {compact ? "chars" : "characters"}</span><b>·</b><span>{readingTimeMinutes} min{compact ? "" : " read"}</span></div>
+const Stats = ({ words, characters, lines, readingTimeMinutes, compact }: { words: number; characters: number; lines: number; readingTimeMinutes: number; compact: boolean }) => (
+  <div className="note-footer-stats"><span>{words.toLocaleString()} words</span><b>·</b><span>{characters.toLocaleString()} {compact ? "chars" : "characters"}</span><b>·</b><span>{lines.toLocaleString()} {lines === 1 ? "line" : "lines"}</span><b>·</b><span>{readingTimeMinutes} min{compact ? "" : " read"}</span></div>
 );
 
 const IconControls = ({ kind, metadata, updateMetadata, path, handleToggleFavorite }: { kind: Props["kind"]; metadata?: Props["metadata"]; updateMetadata: Props["updateMetadata"]; path: string; handleToggleFavorite: () => void }) => (
@@ -55,7 +55,7 @@ const TagsControl = ({ hasTagGroup, selectedTags, tags, updateMetadata, path }: 
 };
 
 export const NoteFooterContent = forwardRef<HTMLElement, Props>(({ value, path, kind, workspaceName, hasOpenNote = true, saveStatus, saveMode, dirty, onSaveModeChange, metadata, updateMetadata, tags = {}, compact, positionFooterMenus }: Props) => {
-  const { words, characters, readingTimeMinutes } = calculateNoteStats(value);
+  const { words, characters, lines, readingTimeMinutes } = calculateNoteStats(value);
   const selectedTags = metadata?.tags ?? [];
   const hasCreated = !!metadata?.createdMs;
   const hasUpdated = !!metadata?.updatedMs;
@@ -71,7 +71,7 @@ export const NoteFooterContent = forwardRef<HTMLElement, Props>(({ value, path, 
         <>
           {kind === "note" && <SaveStatus saveStatus={saveStatus} dirty={dirty} />}
           <span className="note-footer-path" title={path}>{path || "Markdown"}</span>
-          {kind === "note" && <Stats words={words} characters={characters} readingTimeMinutes={readingTimeMinutes} compact={true} />}
+          {kind === "note" && <Stats words={words} characters={characters} lines={lines} readingTimeMinutes={readingTimeMinutes} compact={true} />}
           {kind === "note" && (
             <details className="note-footer-menu note-footer-info" onToggle={event => positionFooterMenus(event.currentTarget.closest("footer")!)}><summary aria-label="Note information" title="Note information"><Info size={14} /></summary><div className="note-footer-popup"><Timestamp hasCreated={hasCreated} hasUpdated={hasUpdated} metadata={metadata} /></div></details>
           )}
@@ -80,7 +80,7 @@ export const NoteFooterContent = forwardRef<HTMLElement, Props>(({ value, path, 
       ) : (
         <>
           <div className="note-footer-left"><Timestamp hasCreated={hasCreated} hasUpdated={hasUpdated} metadata={metadata} /><TagsControl hasTagGroup={hasTagGroup} selectedTags={selectedTags} tags={tags} updateMetadata={updateMetadata} path={path} />{hasIconGroup && <IconControls kind={kind} metadata={metadata} updateMetadata={updateMetadata} path={path} handleToggleFavorite={handleToggleFavorite} />}{kind === "note" && <> <SaveStatus saveStatus={saveStatus} dirty={dirty} /><SaveOptions saveMode={saveMode} onSaveModeChange={onSaveModeChange} /></>}<span className="note-footer-path" title={path}>{path || "Markdown"}</span></div>
-          {kind === "note" && <Stats words={words} characters={characters} readingTimeMinutes={readingTimeMinutes} compact={false} />}
+          {kind === "note" && <Stats words={words} characters={characters} lines={lines} readingTimeMinutes={readingTimeMinutes} compact={false} />}
         </>
       )}
     </footer>

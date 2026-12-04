@@ -31,6 +31,7 @@ describe("NoteFooter", () => {
     expect(screen.getByText("notes/welcome.md")).toBeInTheDocument();
     expect(screen.getByText("4 words")).toBeInTheDocument();
     expect(screen.getByText("21 characters")).toBeInTheDocument();
+    expect(screen.getByText("1 line")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "#work" })).toHaveAttribute("title", "Edit work");
     expect(screen.getByRole("button", { name: "Add favorite" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Automatic" })).toHaveAttribute("aria-pressed", "true");

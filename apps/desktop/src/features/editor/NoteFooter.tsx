@@ -60,7 +60,7 @@ export function NoteFooter({ value, path, kind, workspaceName, hasOpenNote = tru
     document.addEventListener("focusin", dismissMenus);
     return () => { observer.disconnect(); window.clearTimeout(resizeTimer.current); window.removeEventListener("resize", reposition); document.removeEventListener("pointerdown", dismissMenus); document.removeEventListener("focusin", dismissMenus); };
   }, []);
-  const { words, characters, readingTimeMinutes } = calculateNoteStats(value);
+  const { words, characters, lines, readingTimeMinutes } = calculateNoteStats(value);
   const selectedTags = metadata?.tags ?? [];
   const hasCreated = !!metadata?.createdMs;
   const hasUpdated = !!metadata?.updatedMs;
@@ -80,8 +80,9 @@ export function NoteFooter({ value, path, kind, workspaceName, hasOpenNote = tru
   const iconControls = hasIconGroup && <span className="note-footer-icon-group"><EmojiPicker value={metadata?.icon} label={`Choose ${kind} emoji`} buttonText="Add emoji" fallback={kind === "folder" ? <Folder size={12} /> : <FileText size={12} />} onChange={icon => updateMetadata?.(path, { icon })} /><button className={`note-footer-action ${metadata?.favorite ? "active" : ""}`} onClick={handleToggleFavorite} aria-label={metadata?.favorite ? "Remove favorite" : "Add favorite"} title={metadata?.favorite ? "Remove favorite" : "Add favorite"}><Star size={12} fill={metadata?.favorite ? "currentColor" : "none"} /></button></span>;
   const saveStatusView = <span className={`note-footer-save ${saveStatus}`} role="status"><i />{saveStatus === "saving" ? "Saving…" : saveStatus === "error" ? "Save failed" : dirty ? "Unsaved changes" : "Saved"}</span>;
   const saveOptions = <span className="save-mode-control" role="group" aria-label="Save mode"><button type="button" aria-pressed={saveMode === "automatic"} onClick={() => onSaveModeChange("automatic")}>Automatic</button><button type="button" aria-pressed={saveMode === "manual"} onClick={() => onSaveModeChange("manual")}>Manual</button></span>;
-  const stats = <div className="note-footer-stats"><span>{words.toLocaleString()} words</span><b>·</b><span>{characters.toLocaleString()} characters</span><b>·</b><span>{readingTimeMinutes} min read</span></div>;
-  const compactStats = <div className="note-footer-stats"><span>{words.toLocaleString()} words</span><b>·</b><span>{characters.toLocaleString()} chars</span><b>·</b><span>{readingTimeMinutes} min</span></div>;
+  const lineCount = `${lines.toLocaleString()} ${lines === 1 ? "line" : "lines"}`;
+  const stats = <div className="note-footer-stats"><span>{words.toLocaleString()} words</span><b>·</b><span>{characters.toLocaleString()} characters</span><b>·</b><span>{lineCount}</span><b>·</b><span>{readingTimeMinutes} min read</span></div>;
+  const compactStats = <div className="note-footer-stats"><span>{words.toLocaleString()} words</span><b>·</b><span>{characters.toLocaleString()} chars</span><b>·</b><span>{lineCount}</span><b>·</b><span>{readingTimeMinutes} min</span></div>;
   if (!hasOpenNote) return <footer ref={footerRef} className={`note-footer${compact ? " compact" : ""}`}>{workspaceName && <span className="note-footer-path" title={workspaceName}>{workspaceName}</span>}</footer>;
   return <footer ref={footerRef} className={`note-footer${compact ? " compact" : ""}`}>
     {compact ? <>
