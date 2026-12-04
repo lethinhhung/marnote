@@ -338,3 +338,18 @@ fn move_rejects_symlink_destination_folder_outside_workspace() {
     fs::remove_file(outside_file).unwrap();
     fs::remove_dir_all(outside_dir).unwrap();
 }
+
+#[test]
+fn move_rejects_when_parent_directory_does_not_exist() {
+    let (ws, outside) = workspace();
+    file_create_markdown(root(&ws), "source.md".into(), "content".into()).unwrap();
+
+    let result = file_move(root(&ws), "source.md".into(), "nonexistent/note.md".into());
+    assert!(result.is_err());
+    let err = result.unwrap_err();
+    assert_eq!(err, "Parent directory does not exist");
+
+    assert!(ws.join("source.md").exists());
+    fs::remove_dir_all(ws).unwrap();
+    fs::remove_file(&outside).unwrap();
+}

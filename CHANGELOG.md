@@ -2,6 +2,20 @@
 
 Notable user-facing changes are recorded here for each release. Add a dated version section before creating its release tag, using `## [X.Y.Z] - YYYY-MM-DD`.
 
+## [0.5.2] - 2026-12-04
+
+### Fixed
+
+- Show more relevant search excerpts for tag and folder filters, and keep excerpts aligned when lowercasing changes the length of a character.
+- Open external links from the desktop editor in the system browser.
+- Let Enter insert a new paragraph in the desktop editor when a slash command has no match.
+- Preserve uppercase and mixed-case Markdown extensions when creating desktop notes, including when a duplicate filename needs a suffix.
+- Keep manual ordering in the web Explorer consistent when saved entries or drag targets are missing.
+
+### Compatibility
+
+- Existing Markdown workspaces need no migration. macOS builds are ad hoc signed and may require first-launch approval in Privacy & Security.
+
 ## [0.5.1] - 2026-11-30
 
 ### Improved

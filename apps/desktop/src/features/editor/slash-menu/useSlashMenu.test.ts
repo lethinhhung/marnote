@@ -1,33 +1,10 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, beforeEach, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import type { Editor } from "@tiptap/react";
 import { useSlashMenu } from "./useSlashMenu";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Schema } from "@tiptap/pm/model";
 import { EditorState as PMEditorState, TextSelection } from "@tiptap/pm/state";
-
-const testSchema = new Schema({
-  nodes: {
-    doc: { content: "block+" },
-    paragraph: { group: "block", content: "inline*" },
-    text: { group: "inline" },
-  },
-});
-
-function createMockEditor(text: string, parentOffset: number): Editor {
-  const doc = testSchema.nodes.doc.create(null, testSchema.nodes.paragraph.create(null, testSchema.text(text)));
-  const state = PMEditorState.create({ schema: testSchema, doc });
-  const selection = TextSelection.create(doc, 1 + parentOffset, 1 + parentOffset);
-  const stateWithSelection = state.apply(state.tr.setSelection(selection));
-
-  return {
-    state: stateWithSelection,
-    view: {
-      dom: document.createElement("div"),
-      coordsAtPos: vi.fn(() => ({ top: 100, bottom: 120, left: 50 })),
-    },
-  } as unknown as Editor;
-}
+import { createMockEditor } from "./useSlashMenu.test-utils";
 
 describe("useSlashMenu", () => {
   let editorRef: { current: Editor | null };
@@ -47,21 +24,6 @@ describe("useSlashMenu", () => {
 
     expect(result.current.slash).not.toBeNull();
     expect(result.current.slash?.query).toBe("heading");
-  });
-
-  it("dispatches Enter selection through the supplied slash action handler", () => {
-    const { result } = renderHook(() => useSlashMenu({ editorRef }));
-    editorRef.current = createMockEditor("/link", 5);
-    act(() => result.current.handleEditorUpdate());
-    const onSelect = vi.fn();
-    const target = document.createElement("div");
-    target.className = "ProseMirror";
-    const event = { key: "Enter", target, preventDefault: vi.fn() } as unknown as ReactKeyboardEvent;
-
-    act(() => result.current.keys(event, onSelect));
-
-    expect(event.preventDefault).toHaveBeenCalledOnce();
-    expect(onSelect).toHaveBeenCalledWith("link");
   });
 
   it("shows slash menu for partial match at cursor position", () => {

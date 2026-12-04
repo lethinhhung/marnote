@@ -22,3 +22,9 @@ fn suffixes_only_the_final_markdown_extension() {
         "notes/draft.md.backup-4"
     );
 }
+
+#[test]
+fn suffixes_uppercase_markdown_preserves_extension_case() {
+    assert_eq!(with_suffix("notes/REPORT.MD", 1, true), "notes/REPORT-1.MD");
+    assert_eq!(with_suffix("notes/draft.Md", 2, true), "notes/draft-2.Md");
+}

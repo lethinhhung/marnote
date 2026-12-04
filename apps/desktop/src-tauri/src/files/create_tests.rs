@@ -66,6 +66,41 @@ fn creation_returns_path_and_writes_new_markdown_content() {
 }
 
 #[test]
+fn creation_accepts_uppercase_markdown_extension() {
+    let ws = workspace();
+
+    let created = file_create_markdown(root(&ws.0), "REPORT.MD".into(), "# Report\n".into()).unwrap();
+
+    assert_eq!(created, "REPORT.MD");
+    assert_eq!(fs::read_to_string(ws.0.join("REPORT.MD")).unwrap(), "# Report\n");
+
+    fs::remove_dir_all(ws.0).unwrap();
+    fs::remove_file(ws.1).unwrap();
+}
+
+#[test]
+fn creation_suffixes_uppercase_markdown_extension() {
+    let ws = workspace();
+    fs::write(ws.0.join("REPORT.MD"), "original").unwrap();
+
+    let created =
+        file_create_markdown(root(&ws.0), "REPORT.MD".into(), "new content".into()).unwrap();
+
+    assert_eq!(
+        fs::read_to_string(ws.0.join("REPORT.MD")).unwrap(),
+        "original"
+    );
+    assert_eq!(created, "REPORT-1.MD");
+    assert_eq!(
+        fs::read_to_string(ws.0.join(&created)).unwrap(),
+        "new content"
+    );
+
+    fs::remove_dir_all(ws.0).unwrap();
+    fs::remove_file(ws.1).unwrap();
+}
+
+#[test]
 fn creation_rejects_empty_and_parent_traversal_paths() {
     let (ws, outside) = workspace();
     fs::write(ws.join("note.md"), "inside").unwrap();
