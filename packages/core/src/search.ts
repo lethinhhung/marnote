@@ -53,9 +53,13 @@ function collectTags(entries: Entry[], filter: SearchFilter, words: string[]) {
   const counts = new Map<string, number>();
   for (const entry of entries.filter(isMarkdown)) {
     if (!folderMatches(entry.path, filter.folder) || (filter.type && filter.type !== "note")) continue;
+    const title = entry.name.replace(/\.md$/i, "").toLocaleLowerCase();
+    const path = entry.path.toLocaleLowerCase();
+    const entryTagText = (entry.metadata?.tags ?? []).join(" ").toLocaleLowerCase();
+    const matchesWords = !words.length || words.some((word) => title.includes(word) || path.includes(word) || entryTagText.includes(word));
     for (const tag of new Set(entry.metadata?.tags ?? [])) {
       const tagName = tag.toLocaleLowerCase();
-      if (filter.tag ? tagName === filter.tag : words.some(word => tagName.includes(word))) counts.set(tagName, (counts.get(tagName) ?? 0) + 1);
+      if (matchesWords && (filter.tag ? tagName === filter.tag : words.some((word) => tagName.includes(word)))) counts.set(tagName, (counts.get(tagName) ?? 0) + 1);
     }
   }
   return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name));
