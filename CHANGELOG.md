@@ -2,6 +2,20 @@
 
 Notable user-facing changes are recorded here for each release. Add a dated version section before creating its release tag, using `## [X.Y.Z] - YYYY-MM-DD`.
 
+## [0.5.3] - 2026-12-04
+
+### Added
+
+- Show or hide linked mentions in both formatted and Markdown views on desktop and web. Marnote remembers your preference.
+
+### Fixed
+
+- Reopen clean tabs with the latest saved content. When a note has changed since a restored draft was created, Marnote protects the newer content and preserves the unsaved draft, including intentional empty edits.
+
+### Compatibility
+
+- Existing Markdown workspaces need no migration. macOS builds are ad hoc signed and may require first-launch approval in Privacy & Security.
+
 ## [0.5.2] - 2026-12-04
 
 ### Fixed
