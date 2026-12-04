@@ -1,11 +1,10 @@
 import { flattenEntries, isMarkdown, type Entry } from "./workspace.js";
 import { parseSearchQuery, hasWords, folderMatches, type MatchSource, type SearchFilter } from "./searchQuery.js";
 import { makeExcerpt } from "./searchUtils.js";
-import { updateSearchIndexContent, loadSearchIndex, type ReadResult } from "./search/index.js";
 
 export type NoteMatch = { entry: Entry; excerpt: string; score: number; source: MatchSource };
 export type SearchResults = { notes: NoteMatch[]; folders: Entry[]; tags: { name: string; count: number }[] };
-export { type MatchSource, type SearchFilter, parseSearchQuery, updateSearchIndexContent, loadSearchIndex, type ReadResult };
+export { type MatchSource, type SearchFilter, parseSearchQuery };
 
 export function searchWorkspace(entries: Entry[] = [], query: string, contents: Record<string, string> = {}): SearchResults {
   const filter = parseSearchQuery(query);

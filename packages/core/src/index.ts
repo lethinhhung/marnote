@@ -1,6 +1,7 @@
 export * from "./workspace.js";
 export * from "./links.js";
 export * from "./search.js";
+export * from "./search/index.js";
 export * from "./searchQuery.js";
 export * from "./buildSearchChoices.js";
 
