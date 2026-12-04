@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { LinkedMentionsToggle } from "../../shared/ui/LinkedMentionsToggle";
 import { NoteEditor } from "./NoteEditor";
 
 function renderEditor(overrides = {}) {
@@ -19,10 +20,35 @@ function renderEditor(overrides = {}) {
     onNavigate: vi.fn(),
     ...overrides,
   };
-  return render(<NoteEditor {...defaultProps} />);
+  return render(<><LinkedMentionsToggle /><NoteEditor {...defaultProps} /></>);
 }
 
 describe("NoteEditor", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("hides linked mentions in both views and remembers the choice across notes", async () => {
+    const formatted = renderEditor();
+    const toggle = () => screen.getByRole("button", { name: "Linked mentions" });
+    const panel = () => screen.queryByRole("region", { name: "Linked mentions" });
+    expect(toggle()).toHaveAttribute("aria-pressed", "true");
+    await screen.findByText("No notes link here yet.");
+
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveAttribute("aria-pressed", "false");
+    expect(panel()).not.toBeInTheDocument();
+    formatted.unmount();
+
+    renderEditor({ source: true, path: "other.md" });
+    expect(toggle()).toHaveAttribute("aria-pressed", "false");
+    expect(panel()).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Markdown source")).toBeInTheDocument();
+
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveAttribute("aria-pressed", "true");
+    await screen.findByText("No notes link here yet.");
+    expect(panel()).toBeInTheDocument();
+  });
+
   it("mounts the editable note surface", () => {
     renderEditor();
     expect(screen.getByRole("textbox", { name: "Markdown note editor" })).toBeInTheDocument();
