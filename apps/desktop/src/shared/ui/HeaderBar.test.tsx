@@ -39,6 +39,7 @@ describe("HeaderBar", () => {
     expect(screen.getByRole("button", { name: "Search workspace" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy note as Markdown" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Toggle Markdown source view" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Linked mentions" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Switch to dark mode" })).toBeInTheDocument();
     expect(screen.getByLabelText("Current location")).toHaveTextContent("Plan.md");
   });

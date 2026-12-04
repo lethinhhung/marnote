@@ -13,8 +13,8 @@ export async function resolveDrafts(args: Args): Promise<boolean> {
         if (args.treePath) persistTabs(args.treePath, args.tabs, args.active, args.drafts, args.originals, args.dirty, args.recent);
         return false;
       }
-      args.originals[path] = content;
-      args.dirty.delete(path);
+      if (args.originals[path] === original) args.originals[path] = content;
+      if (args.drafts[path] === content) args.dirty.delete(path);
     } else {
       if (args.originals[path] !== undefined) args.drafts[path] = args.originals[path];
       args.dirty.delete(path);

@@ -82,3 +82,7 @@ main.app-shell { width: 100%; height: 100%; min-height: 0; grid-template-rows: 4
 :root[data-theme="dark"] .app-shell .address-path-options button, :root[data-theme="dark"] .app-shell .address-path-current { color: #e2e5de; }
 :root[data-theme="dark"] .app-shell .address-path-options button:hover, :root[data-theme="dark"] .app-shell .address-path-options button:focus-visible { background: #242824; }
 :root[data-theme="dark"] .app-shell .address-path-collapsed summary:hover, :root[data-theme="dark"] .app-shell .address-path-collapsed[open] summary { background: #292d29; color: #e2e5de; }
+
+.app-shell .header-markdown.linked-mentions-toggle { color: #61675e; }
+:root[data-theme="dark"] .app-shell .header-markdown.linked-mentions-toggle { color: #a2ada0; }
+:root[data-theme="dark"] .app-shell .header-markdown.linked-mentions-toggle:hover { background: #242824; color: #e2e5de; }
