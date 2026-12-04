@@ -26,4 +26,4 @@
 
 ## Recovery
 
-- Restore open tabs, their order, the active note, and their drafts for each workspace after restart.
+- Restore open tabs, their order, the active note, and unsaved edits for each workspace after restart. Reopening a clean tab shows the latest saved content.
