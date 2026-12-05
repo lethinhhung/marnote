@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Editor } from "@tiptap/react";
 import type { Entry } from "../../../shared/domain/workspace";
 import { relativeWorkspaceLink, findWorkspaceLink } from "./workspaceLinks";
-import { isExternalUrl, openExternalLink } from "./linkUrl";
+import { isExternalUrl, normalizeLinkUrl, openExternalLink } from "./linkUrl";
 
 export type SlashLinkState = { from: number; to: number; top: number; bottom: number; left: number };
 
@@ -22,8 +22,10 @@ export function navigateHref({
     onNavigate(target.path, target.kind);
     return;
   }
-  const normalized = isExternalUrl(value) ? value : `https://${value}`;
-  void openExternalLink(normalized);
+  const normalized = normalizeLinkUrl(value);
+  if (isExternalUrl(normalized)) {
+    void openExternalLink(normalized);
+  }
 }
 
 export function useSlashLink({
