@@ -28,19 +28,7 @@ const commands: Command[] = [
 
 const isIncompleteFilter = (title: string) => /^\s*(tag|in|type):/i.test(title);
 
-export function buildSearchChoices({
-  matches,
-  trimmed,
-  createTitle,
-  parsedQuery,
-  tree,
-  currentPath,
-  onSelect,
-  onCreate,
-  onCapture,
-  onCopy,
-  onTagSelect,
-}: {
+type Params = {
   matches: SearchResults;
   trimmed: string;
   createTitle: string;
@@ -52,45 +40,68 @@ export function buildSearchChoices({
   onCapture: () => void;
   onCopy: (value: CopyNoteValue) => void;
   onTagSelect: (name: string) => void;
-}): Choice[] {
-  const result: Choice[] = [];
-  for (const item of matches.notes.slice(0, 6))
-    result.push({
-      id: item.entry.path,
-      label: item.entry.name,
-      subtitle: item.entry.path,
-      excerpt: item.excerpt,
-      source: item.source,
-      type: "note",
-      entry: item.entry,
-      run: () => onSelect(item.entry),
-    });
-  for (const entry of matches.folders.slice(0, 3))
-    result.push({ id: entry.path, label: entry.name, subtitle: entry.path, type: "folder", entry, run: () => onSelect(entry) });
-  for (const command of commands.filter(
-    (cmd) => cmd.enabled(tree, currentPath) && (!trimmed || cmd.label.toLocaleLowerCase().includes(trimmed.toLocaleLowerCase())),
-  ))
-    result.push({
+};
+
+function buildNoteChoices(matches: SearchResults, onSelect: (entry: Entry) => void): Choice[] {
+  return matches.notes.slice(0, 6).map((item) => ({
+    id: item.entry.path,
+    label: item.entry.name,
+    subtitle: item.entry.path,
+    excerpt: item.excerpt,
+    source: item.source,
+    type: "note" as const,
+    entry: item.entry,
+    run: () => onSelect(item.entry),
+  }));
+}
+
+function buildFolderChoices(matches: SearchResults, onSelect: (entry: Entry) => void): Choice[] {
+  return matches.folders.slice(0, 3).map((entry) => ({
+    id: entry.path,
+    label: entry.name,
+    subtitle: entry.path,
+    type: "folder" as const,
+    entry,
+    run: () => onSelect(entry),
+  }));
+}
+
+function buildCommandChoices(p: Pick<Params, "trimmed" | "tree" | "currentPath" | "onCapture" | "onCopy">): Choice[] {
+  return commands
+    .filter((cmd) => cmd.enabled(p.tree, p.currentPath) && (!p.trimmed || cmd.label.toLocaleLowerCase().includes(p.trimmed.toLocaleLowerCase())))
+    .map((command) => ({
       id: command.label,
       label: command.label,
-      type: "command",
-      run: command.kind === "capture" ? onCapture : () => onCopy(command.kind),
-    });
-  for (const tag of matches.tags.slice(0, 6))
-    result.push({ id: `tag:${tag.name}`, label: `#${tag.name}`, count: tag.count, type: "tag", run: () => onTagSelect(tag.name) });
-  const isIncomplete = isIncompleteFilter(createTitle);
-  if (
-    tree &&
-    createTitle &&
-    !parsedQuery.tag &&
-    !parsedQuery.folder &&
-    !parsedQuery.type &&
-    !isIncomplete &&
-    !createTitle.includes("/") &&
-    !createTitle.includes("\\") &&
-    createTitle.length < 100 &&
-    !matches.notes.some((item) => item.entry.name.replace(/\.md$/i, "").toLocaleLowerCase() === createTitle.toLocaleLowerCase())
-  )
-    result.push({ id: "create", label: `Create new note “${createTitle}”`, type: "create", run: () => onCreate(createTitle) });
+      type: "command" as const,
+      run: command.kind === "capture" ? p.onCapture : () => p.onCopy(command.kind),
+    }));
+}
+
+function buildTagChoices(matches: SearchResults, onTagSelect: (name: string) => void): Choice[] {
+  return matches.tags.slice(0, 6).map((tag) => ({
+    id: `tag:${tag.name}`,
+    label: `#${tag.name}`,
+    count: tag.count,
+    type: "tag" as const,
+    run: () => onTagSelect(tag.name),
+  }));
+}
+
+function shouldShowCreateChoice(p: Pick<Params, "tree" | "createTitle" | "parsedQuery" | "matches">): boolean {
+  if (!p.tree || !p.createTitle) return false;
+  if (p.parsedQuery.tag || p.parsedQuery.folder || p.parsedQuery.type) return false;
+  if (isIncompleteFilter(p.createTitle)) return false;
+  if (p.createTitle.includes("/") || p.createTitle.includes("\\")) return false;
+  if (p.createTitle.length >= 100) return false;
+  const normalizedCreateTitle = p.createTitle.toLocaleLowerCase();
+  if (p.matches.notes.some((item) => item.entry.name.replace(/\.md$/i, "").toLocaleLowerCase() === normalizedCreateTitle)) return false;
+  return true;
+}
+
+export function buildSearchChoices(p: Params): Choice[] {
+  const result: Choice[] = [];
+  result.push(...buildNoteChoices(p.matches, p.onSelect), ...buildFolderChoices(p.matches, p.onSelect));
+  result.push(...buildCommandChoices(p), ...buildTagChoices(p.matches, p.onTagSelect));
+  if (shouldShowCreateChoice(p)) result.push({ id: "create", label: `Create new note “${p.createTitle}”`, type: "create", run: () => p.onCreate(p.createTitle) });
   return result;
 }
