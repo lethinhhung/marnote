@@ -4,7 +4,7 @@ import type { FocusEvent, MouseEvent } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import type { Editor } from "@tiptap/react";
 import type { Entry } from "../../../shared/domain/workspace";
-import { normalizeLinkUrl } from "./linkUrl";
+import { isExternalUrl, normalizeLinkUrl } from "./linkUrl";
 import { findWorkspaceLink, resolveWorkspaceLink } from "./workspaceLinks";
 
 type Preview = { href: string; text: string; top: number; left: number; from: number; to: number };
@@ -36,7 +36,7 @@ export function useEditorLinkPreview({ editor, entries, path, goTo }: Props) {
     if (anchor && !(event.relatedTarget instanceof Node && anchor.contains(event.relatedTarget))) closeSoon();
   };
   const target = preview && findWorkspaceLink(entries, path, preview.href);
-  const workspaceTarget = preview && !/^[a-z][a-z\d+.-]*:/i.test(preview.href) && !preview.href.startsWith("//");
+  const workspaceTarget = preview && !isExternalUrl(preview.href);
   const missing = !!(workspaceTarget && !target);
   const missingPath = preview && resolveWorkspaceLink(path, preview.href)?.path;
   const label = target ? `${target.kind === "directory" ? "Folder" : "Note"} · ${target.path}` : missing ? `Unavailable · ${missingPath ?? preview?.href}` : preview?.href;

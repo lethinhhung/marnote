@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import type { Entry } from "../../../shared/domain/workspace";
+import { isExternalUrl } from "../links/linkUrl";
 import { relativeWorkspaceLink } from "../links/workspaceLinks";
 
 export type LinkDialogState = {
@@ -31,7 +32,7 @@ export function useEditorLinkDialogs({
       if (!detail) return;
       selection.current = { from: detail.from, to: detail.to };
       setLinkDialog({ open: false, href: detail.href, text: detail.text });
-      if (!/^[a-z][a-z\d+.-]*:/i.test(detail.href) && !detail.href.startsWith("//")) {
+      if (!isExternalUrl(detail.href)) {
         setWorkspaceLink({ open: true });
       } else {
         setWorkspaceLink({ open: false });
