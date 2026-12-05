@@ -240,6 +240,12 @@ describe("normalizeLinkUrl", () => {
     expect(normalizeLinkUrl("example.co.uk")).toBe("https://example.co.uk");
   });
 
+  it("adds HTTPS to domain-like URLs with a path component", () => {
+    expect(normalizeLinkUrl("example.com/path.md")).toBe("https://example.com/path.md");
+    expect(normalizeLinkUrl("www.example.com/docs/page.md")).toBe("https://www.example.com/docs/page.md");
+    expect(normalizeLinkUrl("example.org/file.md?q=1")).toBe("https://example.org/file.md?q=1");
+  });
+
   it("preserves explicit schemes and protocol-relative URLs", () => {
     expect(normalizeLinkUrl(" mailto:hello@example.com ")).toBe("mailto:hello@example.com");
     expect(normalizeLinkUrl("//example.com/docs")).toBe("//example.com/docs");
@@ -251,6 +257,12 @@ describe("normalizeLinkUrl", () => {
     expect(normalizeLinkUrl("../notes/page.md#intro")).toBe("../notes/page.md#intro");
     expect(normalizeLinkUrl("docs/guide.md")).toBe("docs/guide.md");
     expect(normalizeLinkUrl("folder/")).toBe("folder/");
+  });
+
+  it("treats bare markdown filenames as workspace paths, not domains", () => {
+    expect(normalizeLinkUrl("Note.md")).toBe("Note.md");
+    expect(normalizeLinkUrl("folder/file.md")).toBe("folder/file.md");
+    expect(normalizeLinkUrl("unknown.md")).toBe("unknown.md");
   });
 
   it("leaves plain text and localhost unchanged", () => {

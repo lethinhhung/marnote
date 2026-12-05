@@ -2,12 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Entry } from "../../../shared/domain/workspace";
 const { openExternalLink, isExternalUrl, normalizeLinkUrl } = vi.hoisted(() => {
   const domain = /^(?:www\.)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#]|$)/i;
+  const domainWithPath = /^(?:www\.)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?[/?#]/i;
   const isExternalUrl = (value: string) => /^[a-z][a-z\d+.-]*:/i.test(value) || value.startsWith("//");
   const normalizeLinkUrl = (value: string) => {
     const href = value.trim();
     if (isExternalUrl(href) || href.startsWith("/")) return href;
+    if (domainWithPath.test(href)) return `https://${href}`;
     if (href.startsWith("./") || href.startsWith("../") || href.endsWith("/") || /(?:^|\/)\.{0,2}[^/]*\.md(?:[?#].*)?$/i.test(href)) return href;
-    return domain.test(href) ? `https://${href}` : href;
+    if (domain.test(href)) return `https://${href}`;
+    return href;
   };
   return { openExternalLink: vi.fn(), isExternalUrl, normalizeLinkUrl, domain };
 });
@@ -66,6 +69,20 @@ describe("useSlashLink.navigateHref", () => {
     const onNavigate = vi.fn();
     navigateHref({ entries, path: "notes/current.md", onNavigate, value: "unknown.md" });
     expect(openExternalLink).not.toHaveBeenCalled();
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it("opens external link for domain-like URL with .md path", () => {
+    const onNavigate = vi.fn();
+    navigateHref({ entries, path: "notes/current.md", onNavigate, value: "example.com/path.md" });
+    expect(openExternalLink).toHaveBeenCalledWith("https://example.com/path.md");
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it("opens external link for www domain with .md path", () => {
+    const onNavigate = vi.fn();
+    navigateHref({ entries, path: "notes/current.md", onNavigate, value: "www.example.com/docs/page.md" });
+    expect(openExternalLink).toHaveBeenCalledWith("https://www.example.com/docs/page.md");
     expect(onNavigate).not.toHaveBeenCalled();
   });
 });
