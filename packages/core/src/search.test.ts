@@ -136,6 +136,18 @@ describe("searchWorkspace", () => {
   });
 });
 
+describe("collectTags", () => {
+  it("collects tags when text query matches only in note content", () => {
+    const entries: Entry[] = [
+      { name: "Note.md", path: "Note.md", kind: "file", modifiedMs: 100, metadata: { tags: ["urgent"] } },
+    ];
+    const contents = { "Note.md": "work is important" };
+    const results = searchWorkspace(entries, "#urgent work", contents);
+    expect(results.notes).toHaveLength(1);
+    expect(results.tags.map((t) => t.name)).toEqual(["urgent"]);
+  });
+});
+
 describe("excerptQueryFor", () => {
   it("returns the text query when one is set, regardless of source", () => {
     expect(excerptQueryFor({ text: "meeting", tag: "", folder: "", type: "" }, "Title")).toBe("meeting");
