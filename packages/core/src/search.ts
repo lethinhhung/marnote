@@ -17,7 +17,7 @@ export function searchWorkspace(entries: Entry[] = [], query: string, contents: 
     .sort((a, b) => b.score - a.score || (b.entry.modifiedMs ?? 0) - (a.entry.modifiedMs ?? 0));
   const folders = all.filter(entry => entry.kind === "directory" && (!filter.type || filter.type === "folder") && folderMatches(entry.path, filter.folder))
     .filter(entry => !words.length || hasWords(`${entry.name} ${entry.path}`.toLocaleLowerCase(), words));
-  const tags = collectTags(all, filter, words);
+  const tags = collectTags(all, filter, words, contents);
   return { notes, folders, tags };
 }
 
@@ -49,14 +49,15 @@ function makeNoteMatch(entry: Entry, words: string[], filter: SearchFilter, cont
   return { entry, excerpt: makeExcerpt(sourceText, excerptQuery), score, source };
 }
 
-function collectTags(entries: Entry[], filter: SearchFilter, words: string[]) {
+function collectTags(entries: Entry[], filter: SearchFilter, words: string[], contents: Record<string, string>) {
   const counts = new Map<string, number>();
   for (const entry of entries.filter(isMarkdown)) {
     if (!folderMatches(entry.path, filter.folder) || (filter.type && filter.type !== "note")) continue;
     const title = entry.name.replace(/\.md$/i, "").toLocaleLowerCase();
     const path = entry.path.toLocaleLowerCase();
     const entryTagText = (entry.metadata?.tags ?? []).join(" ").toLocaleLowerCase();
-    const matchesWords = !words.length || words.some((word) => title.includes(word) || path.includes(word) || entryTagText.includes(word));
+    const content = (contents[entry.path] ?? "").toLocaleLowerCase();
+    const matchesWords = !words.length || words.some((word) => title.includes(word) || path.includes(word) || entryTagText.includes(word) || content.includes(word));
     for (const tag of new Set(entry.metadata?.tags ?? [])) {
       const tagName = tag.toLocaleLowerCase();
       if (matchesWords && (filter.tag ? tagName === filter.tag : words.some((word) => tagName.includes(word)))) counts.set(tagName, (counts.get(tagName) ?? 0) + 1);
