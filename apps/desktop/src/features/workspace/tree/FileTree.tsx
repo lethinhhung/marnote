@@ -44,7 +44,7 @@ export function FileTree(props: Props) {
   const entries = visibleEntries(sortEntries(props.entries, props.sort, props.manualOrder), props.hideFoldersWithoutNotes);
   const editor = props.edit;
   return (
-    <ul className={`file-tree ${dragging ? "is-dragging" : ""}`}
+    <ul className={`file-tree ${dragging ? "is-dragging" : ""}`} data-folder-path=""
       onClick={event => { if (!(event.target as HTMLElement).closest(".tree-item")) props.onClearFocus?.(); }}
       onContextMenu={event => { if ((event.target as HTMLElement).closest(".tree-item")) return; event.preventDefault(); props.onClearFocus?.(); props.onEntryContext("", "root", event.clientX, event.clientY); }}>
       {editor && (editor.kind === "note" || editor.kind === "folder") && !editor.path && <li><TreeEditor kind={editor.kind} value={editor.value} depth={0} onSubmit={props.onEditSubmit} onCancel={props.onEditCancel} /></li>}
