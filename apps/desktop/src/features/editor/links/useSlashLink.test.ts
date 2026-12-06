@@ -15,7 +15,7 @@ const { openExternalLink, isExternalUrl, normalizeLinkUrl } = vi.hoisted(() => {
   return { openExternalLink: vi.fn(), isExternalUrl, normalizeLinkUrl, domain };
 });
 vi.mock("./linkUrl", () => ({ isExternalUrl, normalizeLinkUrl, openExternalLink }));
-import { navigateHref } from "./useSlashLink";
+import { navigateHref } from "./navigateHref";
 
 const entries: Entry[] = [
   { name: "Note.md", path: "Note.md", kind: "file" },
