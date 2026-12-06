@@ -74,7 +74,7 @@ describe("useWorkspace reorder", () => {
     localStorage.clear();
   });
 
-  it("returns true when backend succeeds even if tree refresh fails", async () => {
+  it("returns false when tree refresh fails after backend succeeds", async () => {
     const initialTree = { name: "Notes", path: "/workspace", entries: [
       { name: "A.md", path: "A.md", kind: "file" as const },
       { name: "B.md", path: "B.md", kind: "file" as const },
@@ -90,7 +90,32 @@ describe("useWorkspace reorder", () => {
 
     expect(workspaceOps.saveManualOrder).toHaveBeenCalledWith("/workspace", "", ["B.md", "A.md"]);
     expect(workspaceOps.listWorkspace).toHaveBeenCalledWith("/workspace");
+    expect(success).toBe(false);
+    expect(result.current.error).toContain("refresh failed");
+  });
+
+  it("returns true when backend and tree refresh both succeed", async () => {
+    const initialTree = { name: "Notes", path: "/workspace", entries: [
+      { name: "A.md", path: "A.md", kind: "file" as const },
+      { name: "B.md", path: "B.md", kind: "file" as const },
+    ] };
+    const refreshedTree = { ...initialTree, entries: [
+      { name: "B.md", path: "B.md", kind: "file" as const },
+      { name: "A.md", path: "A.md", kind: "file" as const },
+    ] };
+    workspaceOps.openWorkspace.mockResolvedValue(initialTree);
+    workspaceOps.saveManualOrder.mockResolvedValue(undefined);
+    workspaceOps.listWorkspace.mockResolvedValue(refreshedTree);
+
+    const { result } = renderHook(() => useWorkspace());
+    await act(async () => { await result.current.open("/workspace"); });
+
+    const success = await act(async () => await result.current.reorder("", ["B.md", "A.md"]));
+
+    expect(workspaceOps.saveManualOrder).toHaveBeenCalledWith("/workspace", "", ["B.md", "A.md"]);
+    expect(workspaceOps.listWorkspace).toHaveBeenCalledWith("/workspace");
     expect(success).toBe(true);
+    expect(result.current.tree?.entries.map(e => e.path)).toEqual(["B.md", "A.md"]);
   });
 });
 
@@ -100,7 +125,7 @@ describe("useWorkspace move", () => {
     localStorage.clear();
   });
 
-  it("returns true when backend succeeds even if tree refresh fails", async () => {
+  it("returns false when tree refresh fails after backend succeeds", async () => {
     const initialTree = { name: "Notes", path: "/workspace", entries: [
       { name: "A.md", path: "A.md", kind: "file" as const },
     ] };
@@ -115,7 +140,30 @@ describe("useWorkspace move", () => {
 
     expect(workspaceOps.moveFile).toHaveBeenCalledWith("/workspace", "A.md", "B.md");
     expect(workspaceOps.listWorkspace).toHaveBeenCalledWith("/workspace");
+    expect(success).toBe(false);
+    expect(result.current.error).toContain("refresh failed");
+  });
+
+  it("returns true when backend and tree refresh both succeed", async () => {
+    const initialTree = { name: "Notes", path: "/workspace", entries: [
+      { name: "A.md", path: "A.md", kind: "file" as const },
+    ] };
+    const refreshedTree = { name: "Notes", path: "/workspace", entries: [
+      { name: "B.md", path: "B.md", kind: "file" as const },
+    ] };
+    workspaceOps.openWorkspace.mockResolvedValue(initialTree);
+    workspaceOps.moveFile.mockResolvedValue(undefined);
+    workspaceOps.listWorkspace.mockResolvedValue(refreshedTree);
+
+    const { result } = renderHook(() => useWorkspace());
+    await act(async () => { await result.current.open("/workspace"); });
+
+    const success = await act(async () => await result.current.move("A.md", "B.md"));
+
+    expect(workspaceOps.moveFile).toHaveBeenCalledWith("/workspace", "A.md", "B.md");
+    expect(workspaceOps.listWorkspace).toHaveBeenCalledWith("/workspace");
     expect(success).toBe(true);
+    expect(result.current.tree?.entries[0]?.path).toBe("B.md");
   });
 
   it("updates note path optimistically when tree refresh fails after backend succeeds", async () => {
@@ -135,7 +183,7 @@ describe("useWorkspace move", () => {
 
     const success = await act(async () => await result.current.move("A.md", "B.md"));
 
-    expect(success).toBe(true);
+    expect(success).toBe(false);
     expect(result.current.note?.path).toBe("B.md");
     expect(result.current.error).toContain("refresh failed");
   });

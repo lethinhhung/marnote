@@ -54,10 +54,11 @@ export function useWorkspace() {
     rebaseNote(source, destination);
     try {
       setTree(await listWorkspace(tree.path));
+      return true;
     } catch (e) {
       setError(String(e));
+      return false;
     }
-    return true;
   };
   const remove = (p: string) => mutate(async () => { if (tree) await deleteFile(tree.path, p); dropNote(p); });
   const refreshTrash = useCallback(async () => { setTrash([]); if (tree) try { setTrash(await listTrash(tree.path)); } catch (e) { setError(String(e)); } }, [tree?.path]);
@@ -102,8 +103,13 @@ export function useWorkspace() {
     if (!tree) return false;
     try { await saveManualOrder(tree.path, parent, paths); }
     catch (e) { setError(String(e)); return false; }
-    try { setTree(await listWorkspace(tree.path)); } catch (e) { setError(String(e)); }
-    return true;
+    try {
+      setTree(await listWorkspace(tree.path));
+      return true;
+    } catch (e) {
+      setError(String(e));
+      return false;
+    }
   };
   const clearNote = () => setNote(null);
   return { tree, note, error, setError, open, openDefault, openLastOrDefault, recent, select, clearNote, save, saveAsNew, acceptExternal, refresh, create, createDirectory, updateMetadata, updateTagColor, editTag, rename: renameOrMove, move, reorder, remove, trash, refreshTrash, restore, empty };
