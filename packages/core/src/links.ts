@@ -97,5 +97,3 @@ export function findWorkspaceLink(entries: Entry[], from: string, href: string):
   }
   return undefined;
 }
-
-export { flattenEntries };
