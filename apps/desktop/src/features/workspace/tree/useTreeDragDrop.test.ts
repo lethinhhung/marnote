@@ -23,6 +23,22 @@ function mountTreeDom(items: Array<{ path: string; kind: string }>) {
   tree.getBoundingClientRect = () => ({ left: 0, top: 0, right: 200, bottom: 400, width: 200, height: 400, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
 }
 
+function mountNestedTreeDom() {
+  document.body.innerHTML = `
+    <ul class="file-tree" data-folder-path="">
+      <li><button class="tree-item" data-kind="directory" data-path="Folder"></button></li>
+      <li>
+        <ul class="tree-children" data-folder-path="Folder">
+          <li><button class="tree-item" data-kind="file" data-path="Folder/Active.md"></button></li>
+        </ul>
+      </li>
+      <li><button class="tree-item" data-kind="file" data-path="Other.md"></button></li>
+    </ul>
+  `;
+  const tree = document.querySelector(".file-tree") as HTMLElement;
+  tree.getBoundingClientRect = () => ({ left: 0, top: 0, right: 200, bottom: 400, width: 200, height: 400, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+}
+
 function item(path: string) {
   const button = document.querySelector<HTMLButtonElement>(`.tree-item[data-path="${path}"]`);
   if (!button) throw new Error(`Missing tree item ${path}`);
@@ -39,6 +55,17 @@ function renderDragDrop(entries: Entry[], sort: ExplorerSort, manualOrder: Recor
 
 async function drag(result: DragResult, source: string, target: string | null, end = { clientX: 20, clientY: 20 }) {
   document.elementFromPoint = vi.fn(() => (target ? item(target) : null));
+  act(() => { result.current.start(source, { button: 0, clientX: 0, clientY: 0 }); });
+  await act(async () => {
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 20, clientY: 20 }));
+    window.dispatchEvent(new PointerEvent("pointerup", end));
+  });
+}
+
+async function dragToBlankSpaceInFolder(result: DragResult, source: string, folderPath: string, end = { clientX: 20, clientY: 20 }) {
+  const folderUl = document.querySelector<HTMLUListElement>(`ul[data-folder-path="${folderPath}"]`);
+  if (!folderUl) throw new Error(`Missing folder ul for ${folderPath}`);
+  document.elementFromPoint = vi.fn(() => folderUl);
   act(() => { result.current.start(source, { button: 0, clientX: 0, clientY: 0 }); });
   await act(async () => {
     window.dispatchEvent(new PointerEvent("pointermove", { clientX: 20, clientY: 20 }));
@@ -68,6 +95,15 @@ describe("useTreeDragDrop", () => {
     await drag(result, "Folder/Active.md", null);
 
     expect(onMove).toHaveBeenCalledWith("Folder/Active.md", "Active.md");
+  });
+
+  it("moves a note into a folder when dropped on blank space inside that folder", async () => {
+    mountNestedTreeDom();
+    const { result, onMove } = renderDragDrop(nestedEntries, "name");
+
+    await dragToBlankSpaceInFolder(result, "Other.md", "Folder");
+
+    expect(onMove).toHaveBeenCalledWith("Other.md", "Folder/Other.md");
   });
 
   it("reorders siblings when manual order is active", async () => {

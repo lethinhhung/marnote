@@ -31,6 +31,7 @@ export function useTreeDragDrop({ entries, sort, manualOrder, setExpanded, onMov
   const moveHistory = useRef<Array<{ source: string; destination: string }>>([]);
   const undoing = useRef(false);
   const skipClick = useRef(false);
+  const blankDropFolder = useRef<string>("");
 
   useEffect(() => {
     const finish = async (event: globalThis.PointerEvent) => {
@@ -60,8 +61,10 @@ export function useTreeDragDrop({ entries, sort, manualOrder, setExpanded, onMov
           return;
         }
       }
-      const folder = kind === "directory" ? path : parentPath(path);
-      const destination = path ? dropDestination(active.path, path, kind) : active.path.split("/").pop() || "";
+      const blankFolder = blankDropFolder.current;
+      blankDropFolder.current = "";
+      const folder = kind === "directory" ? path : kind === "file" ? parentPath(path) : blankFolder || parentPath(path);
+      const destination = path ? dropDestination(active.path, path, kind) : blankFolder ? `${blankFolder}/${active.path.split("/").pop()}`.replace(/^\//, "") : active.path.split("/").pop() || "";
       if (destination && destination !== active.path) {
         if (folder) setExpanded(current => new Set(current).add(folder));
         if (await onMove(active.path, destination)) moveHistory.current.push({ source: active.path, destination });
@@ -90,12 +93,20 @@ export function useTreeDragDrop({ entries, sort, manualOrder, setExpanded, onMov
         const canReorder = sort === "manual" && path !== drag.current.path && parentPath(path) === parentPath(drag.current.path) && (row.dataset.kind === "file" || row.dataset.kind === "directory");
         setDropTarget(dropDestination(drag.current.path, path, row.dataset.kind) || canReorder ? path : "");
         setBlankDropY(null);
+        blankDropFolder.current = "";
       } else {
         const tree = document.querySelector<HTMLElement>(".file-tree");
         const bounds = tree?.getBoundingClientRect();
         const inTree = !!tree && !!bounds && event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top && event.clientY <= bounds.bottom;
         setDropTarget(inTree ? BLANK_DROP_TARGET : "");
         setBlankDropY(inTree && tree && bounds ? event.clientY - bounds.top + tree.scrollTop : null);
+        if (inTree) {
+          const element = document.elementFromPoint(event.clientX, event.clientY);
+          const folderUl = element?.closest<HTMLUListElement>("ul[data-folder-path]");
+          blankDropFolder.current = folderUl?.dataset.folderPath ?? "";
+        } else {
+          blankDropFolder.current = "";
+        }
       }
     };
     window.addEventListener("pointerup", finish);
