@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { extractNoteLinks, isExternalUrl, normalizeLinkUrl, relativeWorkspaceLink, resolveNoteLink, resolveWorkspaceLink } from "./links";
+import type { Entry } from "./workspace.js";
+import { extractNoteLinks, findWorkspaceLink, isExternalUrl, normalizeLinkUrl, relativeWorkspaceLink, resolveNoteLink, resolveWorkspaceLink } from "./links";
 
 describe("resolveNoteLink", () => {
   it("resolves simple relative links", () => {
@@ -268,5 +269,51 @@ describe("normalizeLinkUrl", () => {
   it("leaves plain text and localhost unchanged", () => {
     expect(normalizeLinkUrl("some words")).toBe("some words");
     expect(normalizeLinkUrl("localhost:3000/page")).toBe("localhost:3000/page");
+  });
+});
+
+describe("findWorkspaceLink", () => {
+  const file = (path: string): Entry => ({ name: path.split("/").pop() ?? path, path, kind: "file" });
+  const directory = (path: string): Entry => ({ name: path.split("/").pop() ?? path, path, kind: "directory" });
+
+  const workspace: Entry[] = [
+    file("notes/plan.md"),
+    directory("notes/research"),
+    file("notes/research/notes.md"),
+    file("archive.md"),
+  ];
+
+  it("resolves a relative link from the source note's folder", () => {
+    const target = workspace[2];
+    expect(findWorkspaceLink(workspace, "notes/plan.md", "research/notes.md")).toBe(target);
+  });
+
+  it("resolves a parent directory reference", () => {
+    expect(findWorkspaceLink(workspace, "notes/research/notes.md", "../plan.md")).toBe(workspace[0]);
+  });
+
+  it("resolves a link from the workspace root", () => {
+    expect(findWorkspaceLink(workspace, "archive.md", "notes/plan.md")).toBe(workspace[0]);
+  });
+
+  it("resolves a directory link with a trailing slash", () => {
+    const target = workspace[1];
+    expect(findWorkspaceLink(workspace, "archive.md", "notes/research/")).toBe(target);
+  });
+
+  it("resolves a root-absolute href as workspace-rooted", () => {
+    expect(findWorkspaceLink(workspace, "notes/plan.md", "/archive.md")).toBe(workspace[3]);
+  });
+
+  it("returns undefined when no entry matches", () => {
+    expect(findWorkspaceLink(workspace, "archive.md", "missing.md")).toBeUndefined();
+  });
+
+  it("returns undefined for an empty target", () => {
+    expect(findWorkspaceLink(workspace, "archive.md", "")).toBeUndefined();
+  });
+
+  it("returns undefined for traversal that escapes the workspace", () => {
+    expect(findWorkspaceLink(workspace, "notes/plan.md", "../../outside.md")).toBeUndefined();
   });
 });

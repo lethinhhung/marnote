@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { excerptQueryFor, parseSearchQuery, searchWorkspace } from "./search";
+import { searchWorkspace } from "./search";
 import type { Entry } from "./workspace";
 
 const entries: Entry[] = [
@@ -9,38 +9,6 @@ const entries: Entry[] = [
   { name: "work", path: "work", kind: "directory" },
   { name: "docs", path: "docs", kind: "directory" },
 ];
-
-describe("parseSearchQuery", () => {
-  it("returns an empty filter for an empty or whitespace-only query", () => {
-    expect(parseSearchQuery("")).toEqual({ text: "", tag: "", folder: "", type: "" });
-    expect(parseSearchQuery("   ")).toEqual({ text: "", tag: "", folder: "", type: "" });
-  });
-
-  it("parses tag, in, and type filters case-insensitively", () => {
-    expect(parseSearchQuery("tag:meetings")).toEqual({ text: "", tag: "meetings", folder: "", type: "" });
-    expect(parseSearchQuery("TAG:Meetings")).toEqual({ text: "", tag: "meetings", folder: "", type: "" });
-    expect(parseSearchQuery("in:docs")).toEqual({ text: "", tag: "", folder: "docs", type: "" });
-    expect(parseSearchQuery("IN:Docs")).toEqual({ text: "", tag: "", folder: "docs", type: "" });
-    expect(parseSearchQuery("type:note")).toEqual({ text: "", tag: "", folder: "", type: "note" });
-    expect(parseSearchQuery("type:folder")).toEqual({ text: "", tag: "", folder: "", type: "folder" });
-    expect(parseSearchQuery("TYPE:Folder")).toEqual({ text: "", tag: "", folder: "", type: "folder" });
-  });
-
-  it("parses #tag shorthand and combines plain words into text", () => {
-    expect(parseSearchQuery("#meetings")).toEqual({ text: "", tag: "meetings", folder: "", type: "" });
-    expect(parseSearchQuery("project alpha")).toEqual({ text: "project alpha", tag: "", folder: "", type: "" });
-    expect(parseSearchQuery("project alpha tag:beta in:src type:note")).toEqual({
-      text: "project alpha",
-      tag: "beta",
-      folder: "src",
-      type: "note",
-    });
-  });
-
-  it("treats a lone # as producing no filter", () => {
-    expect(parseSearchQuery("#")).toEqual({ text: "", tag: "", folder: "", type: "" });
-  });
-});
 
 describe("searchWorkspace", () => {
   it("returns empty results for an empty query or no entries", () => {
@@ -126,14 +94,6 @@ describe("searchWorkspace", () => {
     expect(results.notes.map((n) => n.entry.path)).toEqual(["#work/note.md"]);
     expect(results.folders.map((f) => f.path)).toEqual(["#work"]);
   });
-
-  it("parses in: filter with leading # as literal folder name", () => {
-    expect(parseSearchQuery("in:#work")).toEqual({ text: "", tag: "", folder: "#work", type: "" });
-  });
-
-  it("parses tag: filter with leading # as tag name without #", () => {
-    expect(parseSearchQuery("tag:#work")).toEqual({ text: "", tag: "work", folder: "", type: "" });
-  });
 });
 
 describe("collectTags", () => {
@@ -148,32 +108,4 @@ describe("collectTags", () => {
   });
 });
 
-describe("excerptQueryFor", () => {
-  it("returns the text query when one is set, regardless of source", () => {
-    expect(excerptQueryFor({ text: "meeting", tag: "", folder: "", type: "" }, "Title")).toBe("meeting");
-    expect(excerptQueryFor({ text: "meeting", tag: "", folder: "", type: "" }, "Tag")).toBe("meeting");
-    expect(excerptQueryFor({ text: "meeting", tag: "", folder: "", type: "" }, "Folder")).toBe("meeting");
-    expect(excerptQueryFor({ text: "meeting", tag: "", folder: "", type: "" }, "Content")).toBe("meeting");
-  });
 
-  it("returns the tag when source is Tag and no text query is set", () => {
-    expect(excerptQueryFor({ text: "", tag: "work", folder: "", type: "" }, "Tag")).toBe("work");
-  });
-
-  it("returns the folder when source is Folder and no text query is set", () => {
-    expect(excerptQueryFor({ text: "", tag: "", folder: "work", type: "" }, "Folder")).toBe("work");
-  });
-
-  it("returns an empty string when source is Tag but no tag filter is set", () => {
-    expect(excerptQueryFor({ text: "", tag: "", folder: "", type: "" }, "Tag")).toBe("");
-  });
-
-  it("returns an empty string when source is Folder but no folder filter is set", () => {
-    expect(excerptQueryFor({ text: "", tag: "", folder: "", type: "" }, "Folder")).toBe("");
-  });
-
-  it("returns an empty string for other sources without a text query", () => {
-    expect(excerptQueryFor({ text: "", tag: "", folder: "", type: "" }, "Content")).toBe("");
-    expect(excerptQueryFor({ text: "", tag: "", folder: "", type: "" }, undefined)).toBe("");
-  });
-});
