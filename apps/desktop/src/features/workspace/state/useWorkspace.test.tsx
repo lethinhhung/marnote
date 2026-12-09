@@ -6,6 +6,7 @@ const workspaceOps = vi.hoisted(() => ({
   openWorkspace: vi.fn(),
   listWorkspace: vi.fn(),
   readFile: vi.fn(),
+  createFile: vi.fn(),
   updateEntryMetadata: vi.fn(),
   saveWorkspaceTags: vi.fn(),
   saveManualOrder: vi.fn(),
@@ -16,6 +17,7 @@ vi.mock("../../../platform/workspace", () => ({
   openWorkspace: workspaceOps.openWorkspace,
   listWorkspace: workspaceOps.listWorkspace,
   readFile: workspaceOps.readFile,
+  createFile: workspaceOps.createFile,
   updateEntryMetadata: workspaceOps.updateEntryMetadata,
   saveWorkspaceTags: workspaceOps.saveWorkspaceTags,
   saveManualOrder: workspaceOps.saveManualOrder,
@@ -168,5 +170,57 @@ describe("useWorkspace rename (alias for renameOrMove)", () => {
     expect(workspaceOps.listWorkspace).toHaveBeenCalled();
     expect(result.current.error).toContain("refresh failed");
     expect(result.current.note?.path).toBe("B.md");
+  });
+});
+
+describe("useWorkspace create", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+
+  it("opens the created note even when tree refresh fails", async () => {
+    const initialTree = { name: "Notes", path: "/workspace", entries: [] };
+    workspaceOps.openWorkspace.mockResolvedValue(initialTree);
+    workspaceOps.createFile.mockResolvedValue("New.md");
+    workspaceOps.readFile.mockResolvedValue({ path: "New.md", content: "new content", modifiedMs: 1000 });
+    workspaceOps.listWorkspace.mockRejectedValue(new Error("refresh failed"));
+
+    const { result } = renderHook(() => useWorkspace());
+    await act(async () => { await result.current.open("/workspace"); });
+
+    await act(async () => { await result.current.create("New.md"); });
+
+    expect(workspaceOps.createFile).toHaveBeenCalledWith("/workspace", "New.md");
+    expect(workspaceOps.readFile).toHaveBeenCalledWith("/workspace", "New.md");
+    expect(workspaceOps.listWorkspace).toHaveBeenCalledWith("/workspace");
+    expect(result.current.error).toContain("refresh failed");
+    expect(result.current.note?.path).toBe("New.md");
+    expect(result.current.note?.content).toBe("new content");
+  });
+});
+
+describe("useWorkspace saveAsNew", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+
+  it("opens the saved note even when tree refresh fails", async () => {
+    const initialTree = { name: "Notes", path: "/workspace", entries: [] };
+    workspaceOps.openWorkspace.mockResolvedValue(initialTree);
+    workspaceOps.createFile.mockResolvedValue("Copy.md");
+    workspaceOps.listWorkspace.mockRejectedValue(new Error("refresh failed"));
+
+    const { result } = renderHook(() => useWorkspace());
+    await act(async () => { await result.current.open("/workspace"); });
+
+    await act(async () => { await result.current.saveAsNew("Copy.md", "copied content"); });
+
+    expect(workspaceOps.createFile).toHaveBeenCalledWith("/workspace", "Copy.md", "copied content");
+    expect(workspaceOps.listWorkspace).toHaveBeenCalledWith("/workspace");
+    expect(result.current.error).toContain("refresh failed");
+    expect(result.current.note?.path).toBe("Copy.md");
+    expect(result.current.note?.content).toBe("copied content");
   });
 });
