@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { folderMatches, hasWords } from "./searchQuery.js";
+import { folderMatches, hasWords, parseSearchQuery } from "./searchQuery.js";
 
 describe("folderMatches", () => {
   it("matches every path when the folder filter is empty", () => {
@@ -60,5 +60,45 @@ describe("hasWords", () => {
 
   it("matches words as substrings", () => {
     expect(hasWords("notes/meeting-notes.md", ["meeting", "notes"])).toBe(true);
+  });
+});
+
+describe("parseSearchQuery", () => {
+  it("returns an empty filter for an empty or whitespace-only query", () => {
+    expect(parseSearchQuery("")).toEqual({ text: "", tag: "", folder: "", type: "" });
+    expect(parseSearchQuery("   ")).toEqual({ text: "", tag: "", folder: "", type: "" });
+  });
+
+  it("parses tag, in, and type filters case-insensitively", () => {
+    expect(parseSearchQuery("tag:meetings")).toEqual({ text: "", tag: "meetings", folder: "", type: "" });
+    expect(parseSearchQuery("TAG:Meetings")).toEqual({ text: "", tag: "meetings", folder: "", type: "" });
+    expect(parseSearchQuery("in:docs")).toEqual({ text: "", tag: "", folder: "docs", type: "" });
+    expect(parseSearchQuery("IN:Docs")).toEqual({ text: "", tag: "", folder: "docs", type: "" });
+    expect(parseSearchQuery("type:note")).toEqual({ text: "", tag: "", folder: "", type: "note" });
+    expect(parseSearchQuery("type:folder")).toEqual({ text: "", tag: "", folder: "", type: "folder" });
+    expect(parseSearchQuery("TYPE:Folder")).toEqual({ text: "", tag: "", folder: "", type: "folder" });
+  });
+
+  it("parses #tag shorthand and combines plain words into text", () => {
+    expect(parseSearchQuery("#meetings")).toEqual({ text: "", tag: "meetings", folder: "", type: "" });
+    expect(parseSearchQuery("project alpha")).toEqual({ text: "project alpha", tag: "", folder: "", type: "" });
+    expect(parseSearchQuery("project alpha tag:beta in:src type:note")).toEqual({
+      text: "project alpha",
+      tag: "beta",
+      folder: "src",
+      type: "note",
+    });
+  });
+
+  it("treats a lone # as producing no filter", () => {
+    expect(parseSearchQuery("#")).toEqual({ text: "", tag: "", folder: "", type: "" });
+  });
+
+  it("parses in: filter with leading # as literal folder name", () => {
+    expect(parseSearchQuery("in:#work")).toEqual({ text: "", tag: "", folder: "#work", type: "" });
+  });
+
+  it("parses tag: filter with leading # as tag name without #", () => {
+    expect(parseSearchQuery("tag:#work")).toEqual({ text: "", tag: "work", folder: "", type: "" });
   });
 });
