@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Entry } from "../workspaceTypes";
-import { parentPath } from "../state/workspacePaths";
-import { dropDestination } from "./treeDrop";
-import { reorderedPaths, getSiblingPathsInOrder, type ExplorerSort } from "../sortEntries";
-
-/** Drop target marker used while a drag hovers blank space inside the tree. */
-export const BLANK_DROP_TARGET = "__blank__";
+import type { ExplorerSort } from "../sortEntries";
+import { BLANK_DROP_TARGET, resolveDrop, rowDropTarget } from "./treeDropTarget";
+export { BLANK_DROP_TARGET } from "./treeDropTarget";
 
 type Drag = { path: string; x: number; y: number; moved: boolean };
 type DragStartEvent = { button: number; clientX: number; clientY: number };
@@ -19,10 +16,8 @@ type Options = {
   onReorder: (parent: string, paths: string[]) => Promise<boolean>;
 };
 
-/**
- * Drag and drop behavior for the explorer tree: pointer tracking, drop target
- * resolution, manual reordering, moving items, and undoing the last move.
- */
+/** Drag and drop behavior for the explorer tree: pointer tracking, drop target resolution,
+ * manual reordering, moving items, and undoing the last move. */
 export function useTreeDragDrop({ entries, sort, manualOrder, setExpanded, onMove, onReorder }: Options) {
   const [dragging, setDragging] = useState("");
   const [dropTarget, setDropTarget] = useState("");
@@ -37,37 +32,38 @@ export function useTreeDragDrop({ entries, sort, manualOrder, setExpanded, onMov
     const finish = async (event: globalThis.PointerEvent) => {
       const active = drag.current;
       if (!active) return;
-      drag.current = null;
-      setDragging("");
+      drag.current = null; setDragging("");
       setDropTarget("");
       setBlankDropY(null);
       if (!active.moved) return;
       skipClick.current = true;
       window.setTimeout(() => { skipClick.current = false; }, 0);
-      const bounds = document.querySelector(".file-tree")?.getBoundingClientRect();
+      const tree = document.querySelector<HTMLElement>(".file-tree");
+      const bounds = tree?.getBoundingClientRect();
       if (!bounds || event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) return;
       const row = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLButtonElement>(".tree-item");
-      const kind = row?.dataset.kind;
-      const path = row?.dataset.path || "";
-      const sameParent = row && path && parentPath(path) === parentPath(active.path) && path !== active.path;
-      if (sort === "manual" && sameParent && (kind === "file" || kind === "directory")) {
-        const rowBounds = row.getBoundingClientRect();
-        const after = event.clientY >= rowBounds.top + rowBounds.height / 2;
-        const edgeDrop = event.clientY <= rowBounds.top + rowBounds.height * 0.25 || event.clientY >= rowBounds.top + rowBounds.height * 0.75;
-        if (kind === "file" || edgeDrop) {
-          const parent = parentPath(path);
-          const paths = reorderedPaths(getSiblingPathsInOrder(entries, parent, sort, manualOrder), active.path, path, after);
-          if (paths.length) await onReorder(parent, paths);
-          return;
-        }
+      const rowBounds = row?.getBoundingClientRect();
+      const action = resolveDrop({
+        activePath: active.path,
+        rowPath: row?.dataset.path || "",
+        rowKind: row?.dataset.kind || undefined,
+        rowBounds: rowBounds ? { top: rowBounds.top, height: rowBounds.height } : { top: 0, height: 0 },
+        clientX: event.clientX,
+        clientY: event.clientY,
+        treeBounds: { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom },
+        sort,
+        entries,
+        manualOrder,
+        blankFolder: blankDropFolder.current,
+      });
+      if (action.type === "reorder") {
+        await onReorder(action.parent, action.paths);
+        return;
       }
-      const blankFolder = blankDropFolder.current;
       blankDropFolder.current = "";
-      const folder = kind === "directory" ? path : kind === "file" ? parentPath(path) : blankFolder || parentPath(path);
-      const destination = path ? dropDestination(active.path, path, kind) : blankFolder ? `${blankFolder}/${active.path.split("/").pop()}`.replace(/^\//, "") : active.path.split("/").pop() || "";
-      if (destination && destination !== active.path) {
-        if (folder) setExpanded(current => new Set(current).add(folder));
-        if (await onMove(active.path, destination)) moveHistory.current.push({ source: active.path, destination });
+      if (action.type === "move") {
+        if (action.folder) setExpanded(current => new Set(current).add(action.folder));
+        if (await onMove(active.path, action.destination)) moveHistory.current.push({ source: active.path, destination: action.destination });
       }
     };
     const undoMove = (event: KeyboardEvent) => {
@@ -90,8 +86,7 @@ export function useTreeDragDrop({ entries, sort, manualOrder, setExpanded, onMov
       const row = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLButtonElement>(".tree-item");
       const path = row?.dataset.path || "";
       if (row) {
-        const canReorder = sort === "manual" && path !== drag.current.path && parentPath(path) === parentPath(drag.current.path) && (row.dataset.kind === "file" || row.dataset.kind === "directory");
-        setDropTarget(dropDestination(drag.current.path, path, row.dataset.kind) || canReorder ? path : "");
+        setDropTarget(rowDropTarget(drag.current.path, path, row.dataset.kind, sort));
         setBlankDropY(null);
         blankDropFolder.current = "";
       } else {
