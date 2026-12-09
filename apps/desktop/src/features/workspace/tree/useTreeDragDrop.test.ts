@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useTreeDragDrop } from "./useTreeDragDrop";
+import { resolveDrop, rowDropTarget } from "./treeDropTarget";
 import type { ExplorerSort } from "../sortEntries";
 import type { Entry } from "../workspaceTypes";
 
@@ -165,5 +166,92 @@ describe("useTreeDragDrop", () => {
 
     expect(result.current.dragging).toBe("Folder/Active.md");
     expect(result.current.dropTarget).toBe("Deep/Nested.md");
+  });
+
+  describe("rowDropTarget", () => {
+    it("returns the row path when dropDestination resolves a destination", () => {
+      expect(rowDropTarget("notes/draft.md", "archive", "file", "name")).toBe("archive");
+    });
+
+    it("returns the row path when manual reorder is allowed", () => {
+      expect(rowDropTarget("A.md", "B.md", "file", "manual")).toBe("B.md");
+    });
+
+    it("returns empty when no destination and no reorder", () => {
+      expect(rowDropTarget("A.md", "B.md", "file", "name")).toBe("");
+    });
+
+    it("returns empty for a blank target", () => {
+      expect(rowDropTarget("A.md", "", undefined, "name")).toBe("");
+    });
+  });
+
+  describe("resolveDrop", () => {
+    const entries: Entry[] = [
+      { name: "A.md", path: "A.md", kind: "file" },
+      { name: "B.md", path: "B.md", kind: "file" },
+      { name: "Folder", path: "Folder", kind: "directory" },
+    ];
+    const treeBounds = { left: 0, top: 0, right: 200, bottom: 400 };
+    const rowBounds = { top: 0, height: 100 };
+
+    it("returns none when dropped outside the tree bounds", () => {
+      const result = resolveDrop({
+        activePath: "A.md", rowPath: "B.md", rowKind: "file", rowBounds, clientX: 500, clientY: 500,
+        treeBounds, sort: "name", entries, manualOrder: {}, blankFolder: "",
+      });
+      expect(result).toEqual({ type: "none" });
+    });
+
+    it("reorders siblings under manual sort", () => {
+      const result = resolveDrop({
+        activePath: "A.md", rowPath: "B.md", rowKind: "file", rowBounds, clientX: 20, clientY: 60,
+        treeBounds, sort: "manual",
+        entries: [{ name: "A.md", path: "A.md", kind: "file" }, { name: "B.md", path: "B.md", kind: "file" }],
+        manualOrder: { "": ["A.md", "B.md"] }, blankFolder: "",
+      });
+      expect(result).toEqual({ type: "reorder", parent: "", paths: ["B.md", "A.md"] });
+    });
+
+    it("moves a file into a folder target", () => {
+      const result = resolveDrop({
+        activePath: "Other.md", rowPath: "Folder", rowKind: "directory", rowBounds, clientX: 20, clientY: 20,
+        treeBounds, sort: "name", entries, manualOrder: {}, blankFolder: "",
+      });
+      expect(result).toEqual({ type: "move", destination: "Folder/Other.md", folder: "Folder" });
+    });
+
+    it("moves a note to the workspace root on blank root drop", () => {
+      const result = resolveDrop({
+        activePath: "Folder/Active.md", rowPath: "", rowKind: undefined, rowBounds, clientX: 20, clientY: 20,
+        treeBounds, sort: "name", entries, manualOrder: {}, blankFolder: "",
+      });
+      expect(result).toEqual({ type: "move", destination: "Active.md", folder: "" });
+    });
+
+    it("moves a note into a folder on blank drop inside that folder", () => {
+      const result = resolveDrop({
+        activePath: "Other.md", rowPath: "", rowKind: undefined, rowBounds, clientX: 20, clientY: 20,
+        treeBounds, sort: "name", entries, manualOrder: {}, blankFolder: "Folder",
+      });
+      expect(result).toEqual({ type: "move", destination: "Folder/Other.md", folder: "Folder" });
+    });
+
+    it("returns none when dropping onto itself", () => {
+      const result = resolveDrop({
+        activePath: "notes/draft.md", rowPath: "notes/draft.md", rowKind: "file", rowBounds, clientX: 20, clientY: 20,
+        treeBounds, sort: "name", entries, manualOrder: {}, blankFolder: "",
+      });
+      expect(result).toEqual({ type: "none" });
+    });
+
+    it("returns none when dropping a folder onto a descendant", () => {
+      const result = resolveDrop({
+        activePath: "projects", rowPath: "projects/archive", rowKind: "directory", rowBounds, clientX: 20, clientY: 20,
+        treeBounds, sort: "name", entries: [{ name: "projects", path: "projects", kind: "directory", children: [{ name: "archive", path: "projects/archive", kind: "directory" }] }],
+        manualOrder: {}, blankFolder: "",
+      });
+      expect(result).toEqual({ type: "none" });
+    });
   });
 });
