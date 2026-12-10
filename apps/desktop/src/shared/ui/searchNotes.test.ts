@@ -186,4 +186,12 @@ describe("searchWorkspace", () => {
     expect(match!.excerpt.toLocaleLowerCase()).toContain("work");
     expect(match!.excerpt.toLocaleLowerCase()).toContain("urgent");
   });
+
+  it("does not surface tags when the text query matches no notes", () => {
+    const tagged = [entry({ name: "A.md", path: "A.md", metadata: { tags: ["urgent"] } }), entry({ name: "B.md", path: "B.md", metadata: { tags: ["urgent"] } })];
+    const contents = { "A.md": "unrelated", "B.md": "unrelated" };
+    const result = searchWorkspace(tagged, "#urgent work", contents);
+    expect(result.notes).toHaveLength(0);
+    expect(result.tags).toEqual([]);
+  });
 });

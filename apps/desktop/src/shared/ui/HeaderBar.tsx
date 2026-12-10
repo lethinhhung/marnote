@@ -53,7 +53,7 @@ export function HeaderBar({ tree, path, content, theme, source, explorerCollapse
     catch { setCopied(false); }
   };
   const dragWindow = (event: PointerEvent<HTMLElement>) => {
-    if (event.button !== 0 || (event.target as HTMLElement).closest(".global-search, button, .header-path-menu")) return;
+    if (event.button !== 0 || (event.currentTarget.classList.contains("mac-titlebar") && event.clientX < 88) || (event.target as HTMLElement).closest(".global-search, button, .header-path-menu")) return;
     startWindowDrag();
   };
   const parts = path.split("/").filter(Boolean);

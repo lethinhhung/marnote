@@ -1,11 +1,10 @@
 import { flattenEntries, isMarkdown, type Entry } from "./workspace.js";
 import { parseSearchQuery, hasWords, folderMatches, type MatchSource, type SearchFilter } from "./searchQuery.js";
 import { makeExcerpt } from "./searchUtils.js";
-import { updateSearchIndexContent, loadSearchIndex, type ReadResult } from "./search/index.js";
 
 export type NoteMatch = { entry: Entry; excerpt: string; score: number; source: MatchSource };
 export type SearchResults = { notes: NoteMatch[]; folders: Entry[]; tags: { name: string; count: number }[] };
-export { type MatchSource, type SearchFilter, parseSearchQuery, updateSearchIndexContent, loadSearchIndex, type ReadResult };
+export { type MatchSource, type SearchFilter, parseSearchQuery };
 
 export function searchWorkspace(entries: Entry[] = [], query: string, contents: Record<string, string> = {}): SearchResults {
   const filter = parseSearchQuery(query);
@@ -18,7 +17,7 @@ export function searchWorkspace(entries: Entry[] = [], query: string, contents: 
     .sort((a, b) => b.score - a.score || (b.entry.modifiedMs ?? 0) - (a.entry.modifiedMs ?? 0));
   const folders = all.filter(entry => entry.kind === "directory" && (!filter.type || filter.type === "folder") && folderMatches(entry.path, filter.folder))
     .filter(entry => !words.length || hasWords(`${entry.name} ${entry.path}`.toLocaleLowerCase(), words));
-  const tags = collectTags(all, filter, words);
+  const tags = collectTags(all, filter, words, contents);
   return { notes, folders, tags };
 }
 
@@ -50,13 +49,18 @@ function makeNoteMatch(entry: Entry, words: string[], filter: SearchFilter, cont
   return { entry, excerpt: makeExcerpt(sourceText, excerptQuery), score, source };
 }
 
-function collectTags(entries: Entry[], filter: SearchFilter, words: string[]) {
+function collectTags(entries: Entry[], filter: SearchFilter, words: string[], contents: Record<string, string>) {
   const counts = new Map<string, number>();
   for (const entry of entries.filter(isMarkdown)) {
     if (!folderMatches(entry.path, filter.folder) || (filter.type && filter.type !== "note")) continue;
+    const title = entry.name.replace(/\.md$/i, "").toLocaleLowerCase();
+    const path = entry.path.toLocaleLowerCase();
+    const entryTagText = (entry.metadata?.tags ?? []).join(" ").toLocaleLowerCase();
+    const content = (contents[entry.path] ?? "").toLocaleLowerCase();
+    const matchesWords = !words.length || words.some((word) => title.includes(word) || path.includes(word) || entryTagText.includes(word) || content.includes(word));
     for (const tag of new Set(entry.metadata?.tags ?? [])) {
       const tagName = tag.toLocaleLowerCase();
-      if (filter.tag ? tagName === filter.tag : words.some(word => tagName.includes(word))) counts.set(tagName, (counts.get(tagName) ?? 0) + 1);
+      if (matchesWords && (filter.tag ? tagName === filter.tag : words.some((word) => tagName.includes(word)))) counts.set(tagName, (counts.get(tagName) ?? 0) + 1);
     }
   }
   return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name));

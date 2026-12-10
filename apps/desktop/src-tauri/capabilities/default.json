@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Main window permissions for Marnote",
   "windows": ["main"],
-  "permissions": ["dialog:allow-open", "core:window:allow-start-dragging", "shell:allow-open"]
+  "permissions": ["dialog:allow-open", "dialog:allow-ask", "dialog:allow-message", "core:window:allow-start-dragging", "core:window:allow-destroy", "shell:allow-open", "process:allow-restart", "updater:default", "core:event:allow-listen"]
 }
