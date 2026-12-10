@@ -37,7 +37,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEYxRkJERDY0MTE0RDVCQjMKUldTelcwMFJaTjM3OGF2UDZHM0swdHFwb2grVlk2dnhQdloyekF5Yk53ZGMyTDhnMThDWFZXK1gK.",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEYxRkJERDY0MTE0RDVCQjMKUldTelcwMFJaTjM3OGF2UDZHM0swdHFwb2grVlk2dnhQdloyekF5Yk53ZGMyTDhnMThDWFZXK1gK",
       "endpoints": [
         "https://github.com/lethinhhung/marnote/releases/latest/download/latest.json"
       ]
