@@ -87,4 +87,22 @@ describe("loadSearchIndex", () => {
     expect(read).toHaveBeenCalledTimes(1);
     expect(read).toHaveBeenCalledWith("md-only", "a.md");
   });
+
+  it("retries a failed read on subsequent calls with the same modifiedMs", async () => {
+    let fail = true;
+    const read = vi.fn(async () => {
+      if (fail) throw new Error("unavailable");
+      return { path: "a.md", content: "success", modifiedMs: 100 };
+    });
+    const entries = [entry({ path: "a.md", modifiedMs: 100 })];
+
+    const first = await loadSearchIndex(tree("retry", entries), read);
+    expect(first).toEqual({ "a.md": "" });
+    expect(read).toHaveBeenCalledTimes(1);
+
+    fail = false;
+    const second = await loadSearchIndex(tree("retry", entries), read);
+    expect(second).toEqual({ "a.md": "success" });
+    expect(read).toHaveBeenCalledTimes(2);
+  });
 });
