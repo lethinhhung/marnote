@@ -109,7 +109,7 @@ jobs:
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: ${{ github.event_name == 'push' }}
           prerelease: ${{ contains(inputs.tag || github.ref_name, '-') }}
-          uploadUpdaterJson: true
+          includeUpdaterJson: true
       - name: Verify ad hoc macOS signature
         if: runner.os == 'macOS'
         run: |
