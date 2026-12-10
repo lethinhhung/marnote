@@ -33,7 +33,9 @@ export function useNoteDrafts(rootPath: string, note: Note) {
   const updateDraft = (value: string) => {
     if (!note || workspace.current !== rootPath) return;
     const records = current.current;
-    if (!records.dirty.has(path)) records.originals[path] = note.content;
+    if (!records.dirty.has(path) || records.originals[path] === undefined) {
+      records.originals[path] = note.content;
+    }
     records.values[path] = value;
     if (value === note.content) records.dirty.delete(path);
     else records.dirty.add(path);
