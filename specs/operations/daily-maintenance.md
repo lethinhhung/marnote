@@ -20,13 +20,13 @@ Automate daily repository maintenance with GitHub Actions and OpenCode using NVI
 - Run every day at 11:59 and 23:59 in `Asia/Ho_Chi_Minh` (04:59 and 16:59 UTC; GitHub Actions scheduled workflows use UTC).
 - The workflow is stored on `main`; scheduled runs start there, then each maintenance job checks out `develop` and opens its pull request against `develop`.
 - Manual runs may set the optional `maintenance_date` input (`YYYY-MM-DD`) to label maintenance branches and pull requests for a specific date. Scheduled runs use the current UTC date.
-- Manual runs may select `all`, `fix`, `refactor`, or `tests`. The `all` option runs all three sessions. Scheduled runs execute refactor and bug-fix sessions at both times, and the test-gap session only at 23:59.
-- Bug-fix runs select a focus area: `editor`, `workspace`, or `search`. Manual runs may choose one; scheduled and `auto` runs rotate by UTC day of year.
+- Manual runs may select `all`, `fix`, `refactor`, or `tests`. The `all` option runs all three sessions. Scheduled runs execute all three sessions at both times.
+- Bug-fix runs select a focus area: `desktop`, `web`, `core`, or `mcp`. Manual runs may choose one; scheduled and `auto` runs rotate by UTC day of year. A core run may inspect directly related integrations in both apps when needed.
 - A weekly UI review runs every Monday at 05:59 UTC (12:59 in `Asia/Ho_Chi_Minh`). The agent uses Playwright to choose a scope, explore the interface, capture evidence, and implement at most one focused UI improvement. It opens a pull request only when `pnpm check` passes and code changes were made.
 - Run independent sessions, each starting from `develop`:
   1. Refactor
   2. Bug fix
-  3. Test gap (23:59 run only)
+  3. Test gap
 - Each session uses its own dedicated branch and pull request.
 
 ## Refactor Session
@@ -45,7 +45,7 @@ Automate daily repository maintenance with GitHub Actions and OpenCode using NVI
 ## Bug Fix Session
 
 - Inspect only the selected focus area and its directly related tests; inspect no more than eight implementation/test files.
-- The focus areas are `apps/desktop/src/features/editor/`; `apps/desktop/src/features/workspace/`, `apps/desktop/src/platform/workspace.ts`, and directly related Tauri workspace/files modules; and `apps/desktop/src/shared/ui/searchNotes.ts` with its tests and `HeaderBar.tsx` when needed.
+- The focus areas are `apps/desktop/src/` with directly related Tauri modules; `apps/web/src/`; `packages/core/src/` with directly related integrations in both apps when needed; and `packages/mcp/src/`.
 - If there is no evidence-backed bug in the selected area, leave the repository unchanged.
 - Determine the likely root cause before changing code.
 - Implement the smallest safe fix.
