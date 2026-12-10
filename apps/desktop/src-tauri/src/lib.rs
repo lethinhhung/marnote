@@ -1,3 +1,4 @@
+mod app_menu;
 mod create_name;
 mod files;
 mod folders;
@@ -111,7 +112,10 @@ fn save_manual_order(root_path: String, parent: String, paths: Vec<String>) -> R
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .setup(app_menu::install)
         .invoke_handler(invoke_handler!())
         .run(tauri::generate_context!())
         .expect("failed to run Marnote");

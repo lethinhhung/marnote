@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { WorkspaceTree } from "../domain/workspace";
 import { HeaderBar } from "./HeaderBar";
 
+const { startWindowDrag } = vi.hoisted(() => ({ startWindowDrag: vi.fn() }));
+vi.mock("../../platform/window", () => ({ startWindowDrag }));
 vi.mock("./SearchPalette", () => ({
   SearchPalette: () => <div data-testid="search-palette-stub" />,
 }));
@@ -58,5 +60,16 @@ describe("HeaderBar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Search workspace" }));
 
     expect(screen.getByTestId("search-palette-stub")).toBeInTheDocument();
+  });
+
+  it("keeps the macOS traffic-light gutter out of the window drag region", () => {
+    Object.defineProperty(navigator, "platform", { configurable: true, value: "MacIntel" });
+    renderHeader();
+    const header = document.querySelector(".topbar")!;
+
+    fireEvent(header, new MouseEvent("pointerdown", { bubbles: true, button: 0, clientX: 20 }));
+    expect(startWindowDrag).not.toHaveBeenCalled();
+    fireEvent(header, new MouseEvent("pointerdown", { bubbles: true, button: 0, clientX: 100 }));
+    expect(startWindowDrag).toHaveBeenCalledOnce();
   });
 });
