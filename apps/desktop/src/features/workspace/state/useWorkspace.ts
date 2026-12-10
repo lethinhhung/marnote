@@ -67,15 +67,22 @@ export function useWorkspace() {
     if (!tree) return;
     const createdPath = await createFile(tree.path, path);
     const created = await readFile(tree.path, createdPath);
-    setTree(await listWorkspace(tree.path));
+    try {
+      setTree(await listWorkspace(tree.path));
+    } catch (e) {
+      setError(String(e));
+    }
     setNote({ path: created.path, content: created.content });
   });
   const saveAsNew = async (path: string, content: string) => {
     if (!tree) return;
     await run(async () => {
       const createdPath = await createFile(tree.path, path, content);
-      const next = await listWorkspace(tree.path);
-      setTree(next);
+      try {
+        setTree(await listWorkspace(tree.path));
+      } catch (e) {
+        setError(String(e));
+      }
       setNote({ path: createdPath, content });
     });
   };

@@ -41,6 +41,10 @@ jobs:
           test "$(git cat-file -t refs/tags/release-validation)" = tag
           node scripts/check-release-version.mjs "$release_tag"
           node scripts/release-notes.mjs "$release_tag"
+      - name: Check updater signing key is configured
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: test -n "$TAURI_SIGNING_PRIVATE_KEY"
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
@@ -96,6 +100,7 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           APPLE_SIGNING_IDENTITY: ${{ matrix.platform == 'macos-latest' && '-' || '' }}
         with:
           projectPath: apps/desktop
@@ -104,6 +109,7 @@ jobs:
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: ${{ github.event_name == 'push' }}
           prerelease: ${{ contains(inputs.tag || github.ref_name, '-') }}
+          uploadUpdaterJson: true
       - name: Verify ad hoc macOS signature
         if: runner.os == 'macOS'
         run: |

@@ -6,6 +6,7 @@ import { WorkspaceSidebar } from "../features/workspace/sidebar/WorkspaceSidebar
 import { NoteEditor } from "../features/editor/NoteEditor";
 import { HeaderBar } from "../shared/ui/HeaderBar";
 import { ToastNotice } from "../shared/ui/ToastNotice";
+import { UpdateMenu } from "../shared/ui/UpdateMenu";
 import { NoteFooter } from "../features/editor/NoteFooter";
 import { useWideContent } from "../features/editor/useWideContent";
 import { useSaveMode } from "./useSaveMode";
@@ -98,6 +99,7 @@ export function App() {
   }, [saveNow]);
   return <main className="app-shell">
     <ToastNotice message={workspace.error} />
+    <UpdateMenu />
     <HeaderBar tree={workspace.tree} path={path} content={draft} theme={theme} source={source} explorerCollapsed={explorer.collapsed} onToggleExplorer={toggleExplorer} toggleTheme={toggleTheme} onToggleSource={() => setSource(value => !value)} onSelect={entry => { if (entry.kind === "directory") document.dispatchEvent(new CustomEvent("marnote-navigate-folder", { detail: entry.path })); else void noteTabs.selectTab(entry.path); }} onCreate={title => { void searchActions.createNote(title); }} onCapture={() => { void noteTabs.create(); }} onCopy={value => { void searchActions.copy(value); }} onQuickAction={(entry, action, content) => {
       if (action === "link" || action === "relative-path" || action === "full-path" || action === "content") { void searchActions.copyTarget(entry, action, content); return; }
       if (action === "rename") { if (explorer.collapsed) explorer.toggle(); document.dispatchEvent(new CustomEvent("marnote-search-rename", { detail: { path: entry.path, kind: entry.kind } })); return; }

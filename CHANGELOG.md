@@ -2,6 +2,17 @@
 
 Notable user-facing changes are recorded here for each release. Add a dated version section before creating its release tag, using `## [X.Y.Z] - YYYY-MM-DD`.
 
+## [0.5.4] - 2026-12-10
+
+### Added
+
+- Check for signed desktop updates from GitHub Releases and install them from the native update menu.
+- Show the cursor line and total line count in the editor footer.
+
+### Compatibility
+
+- Existing Markdown workspaces need no migration. macOS builds are ad hoc signed and may require first-launch approval in Privacy & Security.
+
 ## [0.5.3] - 2026-12-04
 
 ### Added

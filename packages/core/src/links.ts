@@ -31,6 +31,7 @@ function safeDecode(value: string): string | null {
 }
 
 const domain = /^(?:www\.)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#]|$)/i;
+const domainWithPath = /^(?:www\.)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?[/?#]/i;
 const externalScheme = /^[a-z][a-z\d+.-]*:/i;
 
 /** Check if a value is an external URL (has a scheme or is protocol-relative). */
@@ -42,8 +43,10 @@ export function isExternalUrl(value: string): boolean {
 export function normalizeLinkUrl(value: string): string {
   const href = value.trim();
   if (isExternalUrl(href) || href.startsWith("/")) return href;
+  if (domainWithPath.test(href)) return `https://${href}`;
   if (href.startsWith("./") || href.startsWith("../") || href.endsWith("/") || /(?:^|\/)\.{0,2}[^/]*\.md(?:[?#].*)?$/i.test(href)) return href;
-  return domain.test(href) ? `https://${href}` : href;
+  if (domain.test(href)) return `https://${href}`;
+  return href;
 }
 
 /** Generate a relative workspace link from one entry to another. */
@@ -94,5 +97,3 @@ export function findWorkspaceLink(entries: Entry[], from: string, href: string):
   }
   return undefined;
 }
-
-export { flattenEntries };

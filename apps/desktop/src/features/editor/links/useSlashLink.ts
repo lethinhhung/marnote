@@ -1,30 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Editor } from "@tiptap/react";
 import type { Entry } from "../../../shared/domain/workspace";
-import { relativeWorkspaceLink, findWorkspaceLink } from "./workspaceLinks";
-import { isExternalUrl, openExternalLink } from "./linkUrl";
+import { relativeWorkspaceLink } from "./workspaceLinks";
+import { navigateHref } from "./navigateHref";
 
 export type SlashLinkState = { from: number; to: number; top: number; bottom: number; left: number };
-
-export function navigateHref({
-  entries,
-  path,
-  onNavigate,
-  value,
-}: {
-  entries: Entry[];
-  path: string;
-  onNavigate: (path: string, kind: "file" | "directory") => void;
-  value: string;
-}) {
-  const target = findWorkspaceLink(entries, path, value);
-  if (target) {
-    onNavigate(target.path, target.kind);
-    return;
-  }
-  const normalized = isExternalUrl(value) ? value : `https://${value}`;
-  void openExternalLink(normalized);
-}
 
 export function useSlashLink({
   entries,
