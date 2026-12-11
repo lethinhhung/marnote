@@ -66,6 +66,15 @@ Automate daily repository maintenance with GitHub Actions and OpenCode using NVI
 - The workflow runs `pnpm check` after edits.
 - Do not create a pull request if the session produces no valid changes or validation fails.
 
+## AI Pull Request Review
+
+- Review pull requests targeting `develop` when their head branch starts with `agent/`. Run on open, new commits, reopen, and ready-for-review events.
+- Use a separate `pull_request_target` workflow with only the write permission needed to comment. Check out the trusted base revision for the review prompt; never check out or execute pull request code.
+- Download the diff through the GitHub API and pass it to OpenCode with all tools disabled. Treat diff content as untrusted input.
+- Use the NVIDIA NIM models in the order listed above, falling back when a model fails or returns no review. Require `NVIDIA_API_KEY` as a GitHub Actions secret.
+- Post actionable findings as one PR comment and update that comment on later runs. The review is advisory: it does not edit files, approve the PR, or request changes.
+- If every model fails or returns no review, fail the workflow without posting a comment.
+
 ## Weekly UI Review
 
 - Install Chromium and run the desktop React interface with a deterministic in-memory Tauri bridge and demo workspace. Give OpenCode Playwright MCP tools so the agent can navigate, interact, resize, inspect screenshots, and choose its own review scope.
