@@ -506,7 +506,10 @@ describe("exportWorkspace and importWorkspace round trip", () => {
     const trashPutCalls = mockPut.mock.calls.filter(call => call[0] === "trash");
     expect(trashPutCalls.length).toBe(1);
     expect(trashPutCalls[0][1].path).toBe("deleted.md");
-    expect(trashPutCalls[0][1].content).toBeUndefined();
+    expect(trashPutCalls[0][1].content).toBe("deleted content");
+    expect(trashPutCalls[0][1].metadata).toEqual({ tags: {}, icon: "", favorite: false });
+    expect(trashPutCalls[0][1].deletedAt).toBe(4000);
+    expect(trashPutCalls[0][1].restorable).toBe(true);
   });
 
   it("importWorkspace explicitly replaces existing workspace data by clearing all stores first", async () => {
