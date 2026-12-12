@@ -109,3 +109,20 @@ describe("collectTags", () => {
 });
 
 
+
+describe("collectTags consistency with note matching", () => {
+  it("should not collect tags when note doesn't match all search words", () => {
+    const entries: Entry[] = [
+      { name: "plan.md", path: "project/plan.md", kind: "file", modifiedMs: 100, metadata: { tags: ["project-work"] } },
+    ];
+    const contents = { "project/plan.md": "planning phase" };
+    
+    // Search for "project alpha" - note has "project" but not "alpha"
+    const results = searchWorkspace(entries, "project alpha", contents);
+    
+    // Note should not match (missing "alpha")
+    expect(results.notes).toHaveLength(0);
+    // Tags should not be collected either
+    expect(results.tags).toHaveLength(0);
+  });
+});
