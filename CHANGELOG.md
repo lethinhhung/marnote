@@ -2,6 +2,18 @@
 
 Notable user-facing changes are recorded here for each release. Add a dated version section before creating its release tag, using `## [X.Y.Z] - YYYY-MM-DD`.
 
+## [0.5.5] - 2026-12-12
+
+### Fixed
+
+- Preserve deleted note contents and metadata when exporting and importing web workspaces, so trashed notes remain restorable.
+- Save edits to restored desktop tabs when older saved drafts do not include their original content.
+- Retry search indexing when a note could not be read, so a temporary read failure does not leave the note missing from search.
+
+### Compatibility
+
+- Existing Markdown and web workspaces need no migration. macOS builds are ad hoc signed and may require first-launch approval in Privacy & Security.
+
 ## [0.5.4] - 2026-12-10
 
 ### Added
