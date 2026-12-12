@@ -10,6 +10,7 @@ import {
   saveWorkspaceTags,
   saveManualOrder,
 } from "../workspace";
+import type { TrashItem } from "./trash";
 
 export async function exportWorkspace(): Promise<Blob> {
   const tree = await getWorkspaceTree();
@@ -23,7 +24,15 @@ export async function exportWorkspace(): Promise<Blob> {
   const exportData = {
     tree,
     files: files.map((f: { path: string; content: string; modifiedMs: number }) => ({ path: f.path, content: f.content, modifiedMs: f.modifiedMs })),
-    trash: trash.map((t: { id: string; path: string; kind: "file" | "directory"; restorable: boolean }) => t),
+    trash: trash.map((t: TrashItem) => ({
+      id: t.id,
+      path: t.path,
+      kind: t.kind,
+      content: t.content,
+      metadata: t.metadata,
+      deletedAt: t.deletedAt,
+      restorable: t.restorable,
+    })),
     tags: tagsRecord?.tags ?? {},
     manualOrder: Object.fromEntries(orderRecords.map((r: { parent: string; paths: string[] }) => [r.parent, r.paths])),
     exportedAt: Date.now(),
