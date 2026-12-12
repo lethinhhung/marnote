@@ -1,7 +1,15 @@
 import { normalizeWorkspacePath } from "@marnote/core";
 import { getDB } from "./db";
 import { QuotaExceededError, isQuotaError } from "./quota";
-import { getWorkspaceTree, saveWorkspaceTree, putFile, listFiles, listTrash } from "../workspace";
+import {
+  getWorkspaceTree,
+  saveWorkspaceTree,
+  putFile,
+  listFiles,
+  listTrash,
+  saveWorkspaceTags,
+  saveManualOrder,
+} from "../workspace";
 import type { TrashItem } from "./trash";
 
 export async function exportWorkspace(): Promise<Blob> {
@@ -102,38 +110,5 @@ export async function importWorkspace(blob: Blob): Promise<void> {
     for (const [parent, paths] of Object.entries(data.manualOrder)) {
       await saveManualOrder(data.tree.path, parent, paths as string[]);
     }
-  }
-}
-
-async function saveWorkspaceTags(
-  workspaceId: string,
-  tags: Record<string, string>
-): Promise<void> {
-  const db = await getDB();
-  const id = `${workspaceId}:tags`;
-  try {
-    await db.put("tags", { id, workspaceId, tags });
-  } catch (error) {
-    if (isQuotaError(error)) {
-      throw new QuotaExceededError("Failed to save tags: storage quota exceeded");
-    }
-    throw error;
-  }
-}
-
-async function saveManualOrder(
-  workspaceId: string,
-  parent: string,
-  paths: string[]
-): Promise<void> {
-  const db = await getDB();
-  const id = `${workspaceId}:${parent}`;
-  try {
-    await db.put("manualOrder", { id, workspaceId, parent, paths });
-  } catch (error) {
-    if (isQuotaError(error)) {
-      throw new QuotaExceededError("Failed to save manual order: storage quota exceeded");
-    }
-    throw error;
   }
 }
