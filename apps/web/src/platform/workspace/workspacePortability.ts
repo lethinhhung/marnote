@@ -1,7 +1,16 @@
 import { normalizeWorkspacePath } from "@marnote/core";
 import { getDB } from "./db";
 import { QuotaExceededError, isQuotaError } from "./quota";
-import { getWorkspaceTree, saveWorkspaceTree, putFile, listFiles, listTrash } from "../workspace";
+import {
+  getWorkspaceTree,
+  saveWorkspaceTree,
+  putFile,
+  listFiles,
+  listTrash,
+  saveWorkspaceTags,
+  saveManualOrder,
+} from "../workspace";
+import type { TrashItem } from "./trash";
 
 export async function exportWorkspace(): Promise<Blob> {
   const tree = await getWorkspaceTree();
@@ -15,7 +24,15 @@ export async function exportWorkspace(): Promise<Blob> {
   const exportData = {
     tree,
     files: files.map((f: { path: string; content: string; modifiedMs: number }) => ({ path: f.path, content: f.content, modifiedMs: f.modifiedMs })),
-    trash: trash.map((t: { id: string; path: string; kind: "file" | "directory"; restorable: boolean }) => t),
+    trash: trash.map((t: TrashItem) => ({
+      id: t.id,
+      path: t.path,
+      kind: t.kind,
+      content: t.content,
+      metadata: t.metadata,
+      deletedAt: t.deletedAt,
+      restorable: t.restorable,
+    })),
     tags: tagsRecord?.tags ?? {},
     manualOrder: Object.fromEntries(orderRecords.map((r: { parent: string; paths: string[] }) => [r.parent, r.paths])),
     exportedAt: Date.now(),
@@ -93,38 +110,5 @@ export async function importWorkspace(blob: Blob): Promise<void> {
     for (const [parent, paths] of Object.entries(data.manualOrder)) {
       await saveManualOrder(data.tree.path, parent, paths as string[]);
     }
-  }
-}
-
-async function saveWorkspaceTags(
-  workspaceId: string,
-  tags: Record<string, string>
-): Promise<void> {
-  const db = await getDB();
-  const id = `${workspaceId}:tags`;
-  try {
-    await db.put("tags", { id, workspaceId, tags });
-  } catch (error) {
-    if (isQuotaError(error)) {
-      throw new QuotaExceededError("Failed to save tags: storage quota exceeded");
-    }
-    throw error;
-  }
-}
-
-async function saveManualOrder(
-  workspaceId: string,
-  parent: string,
-  paths: string[]
-): Promise<void> {
-  const db = await getDB();
-  const id = `${workspaceId}:${parent}`;
-  try {
-    await db.put("manualOrder", { id, workspaceId, parent, paths });
-  } catch (error) {
-    if (isQuotaError(error)) {
-      throw new QuotaExceededError("Failed to save manual order: storage quota exceeded");
-    }
-    throw error;
   }
 }

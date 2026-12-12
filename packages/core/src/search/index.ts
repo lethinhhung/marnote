@@ -22,10 +22,15 @@ export async function loadSearchIndex(tree: WorkspaceTree, read: (root: string, 
       const result = await read(tree.path, entry.path);
       index.set(entry.path, { modifiedMs: result.modifiedMs, content: result.content });
     } catch {
-      if (!cached) index.set(entry.path, { modifiedMs: entry.modifiedMs, content: "" });
+      if (cached) return;
     }
   }));
   const paths = new Set(notes.map(entry => entry.path));
   for (const path of index.keys()) if (!paths.has(path)) index.delete(path);
-  return Object.fromEntries([...index].map(([path, note]) => [path, note.content]));
+  const result: Record<string, string> = {};
+  for (const entry of notes) {
+    const note = index.get(entry.path);
+    result[entry.path] = note?.content ?? "";
+  }
+  return result;
 }
