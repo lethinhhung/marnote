@@ -1,0 +1,159 @@
+name: PR review
+
+on:
+  pull_request_target:
+    branches: [develop]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: write
+
+concurrency:
+  group: pr-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: startsWith(github.event.pull_request.head.ref, 'agent/')
+    runs-on: ubuntu-latest
+    steps:
+      # Use only trusted base-branch instructions. Never check out or execute PR code.
+      - name: Check out base branch instructions
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install OpenCode
+        run: npm install --global opencode-ai
+
+      - name: Download PR diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pr-review"
+          gh api \
+            -H 'Accept: application/vnd.github.v3.diff' \
+            "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" \
+            > "$RUNNER_TEMP/pr-review/pr.diff"
+          if [ ! -s "$RUNNER_TEMP/pr-review/pr.diff" ]; then
+            echo "GitHub returned an empty pull request diff" >&2
+            exit 1
+          fi
+
+      - name: Review diff with free NVIDIA model fallbacks
+        id: review
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          PR_REVIEW_FILE: ${{ runner.temp }}/pr-review/review.md
+          PR_DIFF_FILE: ${{ runner.temp }}/pr-review/pr.diff
+          PR_REVIEW_PROMPT: ${{ github.workspace }}/.github/prompts/pr-review.md
+        run: |
+          set -u
+          if [ -z "$NVIDIA_API_KEY" ]; then
+            echo "NVIDIA_API_KEY is not configured" >&2
+            exit 1
+          fi
+
+          # This isolated config disables every OpenCode tool. The model only receives
+          # the attached diff and cannot run commands or access the GitHub token.
+          cat > "$RUNNER_TEMP/pr-review/opencode.json" <<'EOF'
+          {
+            "$schema": "https://opencode.ai/config.json",
+            "agents": {
+              "pr-review": {
+                "description": "Read-only pull request reviewer",
+                "mode": "primary",
+                "permissions": [
+                  { "action": "*", "resource": "*", "effect": "deny" }
+                ]
+              }
+            },
+            "permissions": [
+              { "action": "*", "resource": "*", "effect": "deny" }
+            ],
+            "permission": {
+              "bash": "deny",
+              "edit": "deny",
+              "webfetch": "deny"
+            },
+            "tools": {
+              "bash": false,
+              "edit": false,
+              "glob": false,
+              "grep": false,
+              "list": false,
+              "patch": false,
+              "question": false,
+              "read": false,
+              "task": false,
+              "todowrite": false,
+              "webfetch": false,
+              "websearch": false,
+              "write": false
+            }
+          }
+          EOF
+
+          models=(
+            "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"
+            "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+            "nvidia/poolside/laguna-xs-2.1"
+          )
+          cd "$RUNNER_TEMP/pr-review"
+          for model in "${models[@]}"; do
+            rm -f "$PR_REVIEW_FILE"
+            echo "Reviewing with $model"
+            if timeout 10m opencode run --agent pr-review --model "$model" \
+              --file "$PR_DIFF_FILE" "$(cat "$PR_REVIEW_PROMPT")" > "$PR_REVIEW_FILE"; then
+              if [ -s "$PR_REVIEW_FILE" ]; then
+                echo "model=$model" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              echo "$model returned an empty review; trying next model"
+            else
+              echo "$model failed; trying next model"
+            fi
+          done
+          echo "All free models failed to produce a review" >&2
+          exit 1
+
+      - name: Post or update PR review comment
+        uses: actions/github-script@v7
+        env:
+          PR_REVIEW_FILE: ${{ runner.temp }}/pr-review/review.md
+          REVIEW_MODEL: ${{ steps.review.outputs.model }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const marker = '<!-- marnote-opencode-pr-review -->';
+            const review = fs.readFileSync(process.env.PR_REVIEW_FILE, 'utf8').trim();
+            const body = `${marker}\n## OpenCode review\n\n${review}\n\n_Model: \`${process.env.REVIEW_MODEL}\`_`;
+            const params = {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            };
+            const comments = await github.paginate(github.rest.issues.listComments, params);
+            const existing = comments.find(comment =>
+              comment.user.type === 'Bot' && comment.body?.includes(marker)
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({ ...params, body });
+            }
