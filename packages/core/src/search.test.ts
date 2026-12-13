@@ -106,6 +106,12 @@ describe("collectTags", () => {
     expect(results.notes).toHaveLength(1);
     expect(results.tags.map((t) => t.name)).toEqual(["urgent"]);
   });
+
+  it("collects tags from notes matching a folder-only query", () => {
+    const results = searchWorkspace(entries, "in:work");
+    expect(results.notes.map((n) => n.entry.name)).toEqual(["meeting-notes.md"]);
+    expect(results.tags.map((t) => t.name).sort()).toEqual(["urgent", "work"]);
+  });
 });
 
 
