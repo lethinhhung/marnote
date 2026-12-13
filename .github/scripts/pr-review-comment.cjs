@@ -1,25 +1,13 @@
 function formatReviewComment({ review, model, pullRequest }) {
-  const [statusLine, assessmentLine, separator, ...detailLines] = review.trim().split(/\r?\n/);
-  const status = statusLine?.match(/^Review status: (PASS|FAIL)$/)?.[1];
-  const assessment = assessmentLine?.match(/^Review assessment: (.+)$/)?.[1];
-  const details = detailLines.join('\n').trim();
-  const noFindings = details === 'No actionable findings.';
+  const content = review.trim();
+  if (!content) throw new Error('The model returned an empty review');
 
-  if (!status || !assessment || separator !== '' || !details || (status === 'PASS') !== noFindings) {
-    throw new Error('The model returned an invalid review format or an inconsistent review status');
-  }
-
-  const result = status === 'PASS' ? 'PASSED' : 'FAILED';
   return [
     '<!-- marnote-opencode-pr-review -->',
-    `## PR review: ${result}`,
+    content,
     '',
-    `**PR:** [#${pullRequest.number} ${pullRequest.title}](${pullRequest.html_url})`,
-    '',
-    `**Review assessment:** ${assessment}`,
-    '',
-    `**Findings:**\n${details}`,
-    '',
+    '---',
+    `PR: [#${pullRequest.number} ${pullRequest.title}](${pullRequest.html_url})`,
     `_Model: \`${model}\`_`,
   ].join('\n');
 }
