@@ -7,7 +7,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
   issues: write
 
 concurrency:
@@ -71,15 +71,9 @@ jobs:
             "agents": {
               "pr-review": {
                 "description": "Read-only pull request reviewer",
-                "mode": "primary",
-                "permissions": [
-                  { "action": "*", "resource": "*", "effect": "deny" }
-                ]
+                "mode": "primary"
               }
             },
-            "permissions": [
-              { "action": "*", "resource": "*", "effect": "deny" }
-            ],
             "permission": {
               "bash": "deny",
               "edit": "deny",
@@ -113,7 +107,7 @@ jobs:
             rm -f "$PR_REVIEW_FILE"
             echo "Reviewing with $model"
             if timeout 10m opencode run --agent pr-review --model "$model" \
-              --file "$PR_DIFF_FILE" "$(cat "$PR_REVIEW_PROMPT")" > "$PR_REVIEW_FILE"; then
+              --file "$PR_DIFF_FILE" -- "$(cat "$PR_REVIEW_PROMPT")" > "$PR_REVIEW_FILE"; then
               if [ -s "$PR_REVIEW_FILE" ]; then
                 echo "model=$model" >> "$GITHUB_OUTPUT"
                 exit 0
@@ -134,9 +128,13 @@ jobs:
         with:
           script: |
             const fs = require('node:fs');
-            const marker = '<!-- marnote-opencode-pr-review -->';
-            const review = fs.readFileSync(process.env.PR_REVIEW_FILE, 'utf8').trim();
-            const body = `${marker}\n## OpenCode review\n\n${review}\n\n_Model: \`${process.env.REVIEW_MODEL}\`_`;
+            const { marker, formatReviewComment } = require('./.github/scripts/pr-review-comment.cjs');
+            const review = fs.readFileSync(process.env.PR_REVIEW_FILE, 'utf8');
+            const body = `${marker}\n${formatReviewComment({
+              review,
+              model: process.env.REVIEW_MODEL,
+              pullRequest: context.payload.pull_request,
+            })}`;
             const params = {
               owner: context.repo.owner,
               repo: context.repo.repo,
