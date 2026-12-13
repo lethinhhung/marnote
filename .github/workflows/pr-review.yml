@@ -71,15 +71,9 @@ jobs:
             "agents": {
               "pr-review": {
                 "description": "Read-only pull request reviewer",
-                "mode": "primary",
-                "permissions": [
-                  { "action": "*", "resource": "*", "effect": "deny" }
-                ]
+                "mode": "primary"
               }
             },
-            "permissions": [
-              { "action": "*", "resource": "*", "effect": "deny" }
-            ],
             "permission": {
               "bash": "deny",
               "edit": "deny",
