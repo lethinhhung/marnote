@@ -19,12 +19,24 @@ jobs:
     if: startsWith(github.event.pull_request.head.ref, 'agent/')
     runs-on: ubuntu-latest
     steps:
-      # Use only trusted base-branch instructions. Never check out or execute PR code.
+      # Workflow instructions and specs come from the trusted base branch.
       - name: Check out base branch instructions
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
+
+      # Review the exact PR head as data only. No files, scripts, or project actions run.
+      - name: Check out PR branch for read-only review context
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr-source
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -49,12 +61,33 @@ jobs:
             exit 1
           fi
 
+      - name: Build review packet from PR source and trusted specs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_SOURCE_DIR: ${{ github.workspace }}/pr-source
+          PR_CHANGED_FILES_FILE: ${{ runner.temp }}/pr-review/changed-files.jsonl
+          PR_DIFF_FILE: ${{ runner.temp }}/pr-review/pr.diff
+          PR_REVIEW_PACKET_FILE: ${{ runner.temp }}/pr-review/review-packet.md
+        run: |
+          gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" \
+            --jq '.[] | .filename | @json' \
+            > "$PR_CHANGED_FILES_FILE"
+          node .github/scripts/build-pr-review-context.cjs
+          if [ ! -s "$PR_REVIEW_PACKET_FILE" ]; then
+            echo "Could not build PR review context" >&2
+            exit 1
+          fi
+
       - name: Review diff with free NVIDIA model fallbacks
         id: review
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           PR_REVIEW_FILE: ${{ runner.temp }}/pr-review/review.md
-          PR_DIFF_FILE: ${{ runner.temp }}/pr-review/pr.diff
+          PR_REVIEW_PACKET_FILE: ${{ runner.temp }}/pr-review/review-packet.md
           PR_REVIEW_PROMPT: ${{ github.workspace }}/.github/prompts/pr-review.md
         run: |
           set -u
@@ -64,7 +97,7 @@ jobs:
           fi
 
           # This isolated config disables every OpenCode tool. The model only receives
-          # the attached diff and cannot run commands or access the GitHub token.
+          # the review packet and cannot run commands or access the GitHub token.
           cat > "$RUNNER_TEMP/pr-review/opencode.json" <<'EOF'
           {
             "$schema": "https://opencode.ai/config.json",
@@ -107,7 +140,7 @@ jobs:
             rm -f "$PR_REVIEW_FILE"
             echo "Reviewing with $model"
             if timeout 10m opencode run --agent pr-review --model "$model" \
-              --file "$PR_DIFF_FILE" -- "$(cat "$PR_REVIEW_PROMPT")" > "$PR_REVIEW_FILE"; then
+              --file "$PR_REVIEW_PACKET_FILE" -- "$(cat "$PR_REVIEW_PROMPT")" > "$PR_REVIEW_FILE"; then
               if [ -s "$PR_REVIEW_FILE" ]; then
                 echo "model=$model" >> "$GITHUB_OUTPUT"
                 exit 0
