@@ -128,9 +128,13 @@ jobs:
         with:
           script: |
             const fs = require('node:fs');
-            const marker = '<!-- marnote-opencode-pr-review -->';
-            const review = fs.readFileSync(process.env.PR_REVIEW_FILE, 'utf8').trim();
-            const body = `${marker}\n## OpenCode review\n\n${review}\n\n_Model: \`${process.env.REVIEW_MODEL}\`_`;
+            const formatReviewComment = require('./.github/scripts/pr-review-comment.cjs');
+            const review = fs.readFileSync(process.env.PR_REVIEW_FILE, 'utf8');
+            const body = formatReviewComment({
+              review,
+              model: process.env.REVIEW_MODEL,
+              pullRequest: context.payload.pull_request,
+            });
             const params = {
               owner: context.repo.owner,
               repo: context.repo.repo,
