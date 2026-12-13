@@ -8,33 +8,28 @@ const pullRequest = {
   html_url: 'https://github.com/lethinhhung/marnote/pull/310',
 };
 
-test('formats a passing review with its assessment', () => {
-  const body = formatReviewComment({
-    review: 'Review status: PASS\nReview assessment: The changes are consistent, with no actionable issues found.\n\nNo actionable findings.',
-    model: 'test/model',
-    pullRequest,
-  });
+test('preserves a naturally formatted passing review', () => {
+  const review = '## PASSED\n\nThe changes look correct. I found no actionable issues.';
+  const body = formatReviewComment({ review, model: 'test/model', pullRequest });
 
-  assert.match(body, /## PR review: PASSED/);
+  assert.ok(body.includes(review));
   assert.match(body, /\[#310 Fix folder tag search\]/);
-  assert.match(body, /\*\*Review assessment:\*\* The changes are consistent, with no actionable issues found\./);
+  assert.match(body, /_Model: `test\/model`_/);
 });
 
-test('formats a failed review with findings', () => {
-  const body = formatReviewComment({
-    review: 'Review status: FAIL\nReview assessment: Nested tags are not handled correctly.\n\n- **High**: Search misses nested tags.',
-    model: 'test/model',
-    pullRequest,
-  });
+test('preserves a naturally formatted failed review and findings', () => {
+  const review = '### FAILED\n\n- **High**: Nested tags are missed in `tags.ts`.';
+  const body = formatReviewComment({ review, model: 'test/model', pullRequest });
 
-  assert.match(body, /## PR review: FAILED/);
-  assert.match(body, /Search misses nested tags/);
+  assert.ok(body.includes(review));
+  assert.match(body, /FAILED/);
+  assert.match(body, /Nested tags are missed/);
 });
 
-test('rejects status that conflicts with the findings', () => {
+test('rejects an empty review', () => {
   assert.throws(() => formatReviewComment({
-    review: 'Review status: PASS\nReview assessment: The changes are safe.\n\n- **High**: Search fails.',
+    review: '  \n ',
     model: 'test/model',
     pullRequest,
-  }), /inconsistent review status/);
+  }), /empty review/);
 });
