@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const test = require('node:test');
 const { marker, formatReviewComment } = require('./pr-review-comment.cjs');
 
@@ -33,4 +34,11 @@ test('rejects an empty review', () => {
     model: 'test/model',
     pullRequest,
   }), /empty review/);
+});
+
+test('workflow imports the marker used to update existing comments', () => {
+  const workflow = fs.readFileSync(`${__dirname}/../workflows/pr-review.yml`, 'utf8');
+
+  assert.match(workflow, /\{ marker, formatReviewComment \} = require\('\.\/\.github\/scripts\/pr-review-comment\.cjs'\)/);
+  assert.match(workflow, /comment\.body\?\.includes\(marker\)/);
 });
