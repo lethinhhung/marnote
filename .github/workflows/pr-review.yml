@@ -107,7 +107,7 @@ jobs:
             rm -f "$PR_REVIEW_FILE"
             echo "Reviewing with $model"
             if timeout 10m opencode run --agent pr-review --model "$model" \
-              --file "$PR_DIFF_FILE" "$(cat "$PR_REVIEW_PROMPT")" > "$PR_REVIEW_FILE"; then
+              --file "$PR_DIFF_FILE" -- "$(cat "$PR_REVIEW_PROMPT")" > "$PR_REVIEW_FILE"; then
               if [ -s "$PR_REVIEW_FILE" ]; then
                 echo "model=$model" >> "$GITHUB_OUTPUT"
                 exit 0
