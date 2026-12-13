@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const formatReviewComment = require('./pr-review-comment.cjs');
+const { marker, formatReviewComment } = require('./pr-review-comment.cjs');
 
 const pullRequest = {
   number: 310,
@@ -13,6 +13,7 @@ test('preserves a naturally formatted passing review', () => {
   const body = formatReviewComment({ review, model: 'test/model', pullRequest });
 
   assert.ok(body.includes(review));
+  assert.equal(marker, '<!-- marnote-opencode-pr-review -->');
   assert.match(body, /\[#310 Fix folder tag search\]/);
   assert.match(body, /_Model: `test\/model`_/);
 });
