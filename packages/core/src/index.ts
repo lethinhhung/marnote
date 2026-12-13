@@ -4,6 +4,8 @@ export * from "./search.js";
 export * from "./search/index.js";
 export * from "./searchQuery.js";
 export * from "./buildSearchChoices.js";
+export * from "./noteStats.js";
+export * from "./editorCoords.js";
 
 /** Parent folder of a workspace-relative path; root-level items have no parent. */
 export function parentPath(path: string): string {
@@ -26,33 +28,6 @@ export function ancestorPaths(path: string, includeLeaf = false): string[] {
   const parts = path.split("/").filter(Boolean);
   const end = includeLeaf ? parts.length : parts.length - 1;
   return parts.slice(0, end).map((_, index) => parts.slice(0, index + 1).join("/"));
-}
-
-export function countWords(text: string): number {
-  return text.trim() ? text.trim().split(/\s+/).length : 0;
-}
-
-export function countCharacters(text: string): number {
-  return text.length;
-}
-
-export function calculateReadingTime(words: number): number {
-  return Math.max(1, Math.ceil(words / 220));
-}
-
-export interface NoteStats {
-  words: number;
-  characters: number;
-  lines: number;
-  readingTimeMinutes: number;
-}
-
-export function calculateNoteStats(text: string): NoteStats {
-  const words = countWords(text);
-  const characters = countCharacters(text);
-  const lines = text.split("\n").length;
-  const readingTimeMinutes = calculateReadingTime(words);
-  return { words, characters, lines, readingTimeMinutes };
 }
 
 export function getWelcomeMessage(): string {
@@ -94,32 +69,3 @@ Use a code block for snippets or anything that benefits from a fixed-width typef
 ---
 
 Everything here is editable. Your content is represented as Markdown.`;
-
-export interface EditorCoords {
-  top: number;
-  bottom: number;
-  left: number;
-  right?: number;
-}
-
-export interface EditorViewLike {
-  coordsAtPos(position: number): EditorCoords;
-}
-
-export function calculateSlashPosition(
-  editor: EditorViewLike,
-  position: number,
-  matchingCount: number,
-): { top: number; left: number; maxHeight: number } {
-  const cursor = editor.coordsAtPos(position);
-  const below = window.innerHeight - cursor.bottom - 12;
-  const above = cursor.top - 12;
-  const opensAbove = above > below;
-  const maxHeight = Math.max(60, Math.min(340, (opensAbove ? above : below) - 12));
-  const menuHeight = Math.min(maxHeight, 40 + matchingCount * 45);
-  return {
-    top: Math.max(12, opensAbove ? cursor.top - menuHeight - 6 : cursor.bottom + 6),
-    left: Math.max(12, Math.min(cursor.left, window.innerWidth - 282)),
-    maxHeight,
-  };
-}
