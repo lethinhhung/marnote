@@ -1,9 +1,10 @@
+const marker = '<!-- marnote-opencode-pr-review -->';
+
 function formatReviewComment({ review, model, pullRequest }) {
   const content = review.trim();
   if (!content) throw new Error('The model returned an empty review');
 
   return [
-    '<!-- marnote-opencode-pr-review -->',
     content,
     '',
     '---',
@@ -12,4 +13,4 @@ function formatReviewComment({ review, model, pullRequest }) {
   ].join('\n');
 }
 
-module.exports = formatReviewComment;
+module.exports = { marker, formatReviewComment };

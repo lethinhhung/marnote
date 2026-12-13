@@ -128,13 +128,13 @@ jobs:
         with:
           script: |
             const fs = require('node:fs');
-            const formatReviewComment = require('./.github/scripts/pr-review-comment.cjs');
+            const { marker, formatReviewComment } = require('./.github/scripts/pr-review-comment.cjs');
             const review = fs.readFileSync(process.env.PR_REVIEW_FILE, 'utf8');
-            const body = formatReviewComment({
+            const body = `${marker}\n${formatReviewComment({
               review,
               model: process.env.REVIEW_MODEL,
               pullRequest: context.payload.pull_request,
-            });
+            })}`;
             const params = {
               owner: context.repo.owner,
               repo: context.repo.repo,
