@@ -336,6 +336,7 @@ jobs:
           fi
 
       - name: Create pull request
+        id: create-pr
         uses: peter-evans/create-pull-request@v7
         with:
           branch: agent/${{ matrix.branch_prefix }}-${{ env.MAINTENANCE_DATE }}
@@ -350,3 +351,16 @@ jobs:
             - Model: `${{ env.MAINTENANCE_MODEL }}`
             - OpenCode token usage across fallback attempts: input ${{ env.MAINTENANCE_INPUT_TOKENS }}, output ${{ env.MAINTENANCE_OUTPUT_TOKENS }}, reasoning ${{ env.MAINTENANCE_REASONING_TOKENS }}, cache read ${{ env.MAINTENANCE_CACHE_READ_TOKENS }}, cache write ${{ env.MAINTENANCE_CACHE_WRITE_TOKENS }}. Per-model counts are in the Actions job summary.
           base: develop
+
+      - name: Dispatch PR review
+        if: steps.create-pr.outputs.pull-request-number != '' && steps.create-pr.outputs.pull-request-operation != 'none'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.create-pr.outputs.pull-request-number }}
+        run: |
+          if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "Invalid pull request number from create-pull-request" >&2
+            exit 1
+          fi
+          printf '{"event_type":"daily-maintenance-pr-review","client_payload":{"pull_request_number":%s}}\n' \
+            "$PR_NUMBER" | gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" --input -
