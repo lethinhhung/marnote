@@ -1,5 +1,5 @@
 import { WorkspaceEntry } from "./workspace.js";
-import { normalize, parseQuery, hasWords } from "./searchQuery.js";
+import { parseQuery, hasWords } from "./searchQuery.js";
 import { collectSearchableEntries } from "./searchEntries.js";
 import { makeExcerpt } from "./searchUtils.js";
 
@@ -23,8 +23,6 @@ export interface SearchPage {
   matches: SearchMatch[];
   total: number;
 }
-
-export { normalize, parseQuery, hasWords };
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
