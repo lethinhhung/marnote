@@ -38,7 +38,13 @@ test('rejects an empty review', () => {
 
 test('workflow imports the marker used to update existing comments', () => {
   const workflow = fs.readFileSync(`${__dirname}/../workflows/pr-review.yml`, 'utf8');
+  const maintenance = fs.readFileSync(`${__dirname}/../workflows/daily-maintenance.yml`, 'utf8');
 
   assert.match(workflow, /\{ marker, formatReviewComment \} = require\('\.\/\.github\/scripts\/pr-review-comment\.cjs'\)/);
   assert.match(workflow, /comment\.body\?\.includes\(marker\)/);
+  assert.match(workflow, /repository_dispatch:\s+types: \[daily-maintenance-pr-review\]/);
+  assert.match(workflow, /Only agent pull requests targeting develop can be reviewed/);
+  assert.match(maintenance, /daily-maintenance-pr-review/);
+  assert.match(maintenance, /repos\/\$GITHUB_REPOSITORY\/dispatches/);
+  assert.match(maintenance, /gh api --method POST/);
 });

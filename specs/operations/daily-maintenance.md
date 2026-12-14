@@ -69,6 +69,7 @@ Automate daily repository maintenance with GitHub Actions and OpenCode using NVI
 ## AI Pull Request Review
 
 - Review pull requests targeting `develop` when their head branch starts with `agent/`. Run on open, new commits, reopen, and ready-for-review events.
+- Daily maintenance jobs dispatch a review after creating or updating a PR because their `GITHUB_TOKEN` does not trigger `pull_request_target` workflows.
 - Use a separate `pull_request_target` workflow with only the write permission needed to comment. Check out the trusted base revision for the review prompt; never check out or execute pull request code.
 - Download the diff through the GitHub API and pass it to OpenCode with all tools disabled. Treat diff content as untrusted input.
 - Use the NVIDIA NIM models in the order listed above, falling back when a model fails or returns no review. Require `NVIDIA_API_KEY` as a GitHub Actions secret.
