@@ -1,4 +1,4 @@
-import { useReducer, useRef } from "react";
+import { useEffect, useReducer, useRef } from "react";
 import type { SavedTabs } from "./noteTabStorage";
 
 type Note = { path: string; content: string } | null;
@@ -12,6 +12,14 @@ export function useNoteDrafts(rootPath: string, note: Note) {
   const records = current.current;
   const dirty = workspace.current === rootPath && records.dirty.has(path) && records.values[path] !== note?.content;
   const draft = dirty ? records.values[path] : note?.content ?? "";
+
+  useEffect(() => {
+    if (!note || workspace.current !== rootPath) return;
+    if (records.values[path] && records.originals[path] === undefined) {
+      records.originals[path] = note.content;
+      refresh();
+    }
+  }, [note?.path, note?.content, rootPath]);
 
   const restore = (root: string, saved: SavedTabs, available: Set<string>) => {
     const values: Record<string, string> = {};
