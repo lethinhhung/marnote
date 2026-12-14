@@ -4,6 +4,8 @@ on:
   pull_request_target:
     branches: [develop]
     types: [opened, synchronize, reopened, ready_for_review]
+  repository_dispatch:
+    types: [daily-maintenance-pr-review]
 
 permissions:
   contents: read
@@ -11,27 +13,55 @@ permissions:
   issues: write
 
 concurrency:
-  group: pr-review-${{ github.event.pull_request.number }}
+  group: pr-review-${{ github.event.pull_request.number || github.event.client_payload.pull_request_number }}
   cancel-in-progress: true
 
 jobs:
   review:
-    if: startsWith(github.event.pull_request.head.ref, 'agent/')
+    if: github.event_name == 'repository_dispatch' || startsWith(github.event.pull_request.head.ref, 'agent/')
     runs-on: ubuntu-latest
     steps:
+      - name: Resolve and validate pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.client_payload.pull_request_number || github.event.pull_request.number }}
+        run: |
+          if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "Invalid pull request number" >&2
+            exit 1
+          fi
+          pull_request=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
+          if [[ "$(jq -r '.base.ref' <<< "$pull_request")" != develop || \
+                "$(jq -r '.head.ref' <<< "$pull_request")" != agent/* ]]; then
+            echo "Only agent pull requests targeting develop can be reviewed" >&2
+            exit 1
+          fi
+          {
+            echo "number=$PR_NUMBER"
+            echo "base_sha=$(jq -r '.base.sha' <<< "$pull_request")"
+            echo "head_sha=$(jq -r '.head.sha' <<< "$pull_request")"
+            echo "head_repo=$(jq -r '.head.repo.full_name' <<< "$pull_request")"
+            echo "title=$(jq -r '.title' <<< "$pull_request")"
+            delimiter="PR_BODY_$(openssl rand -hex 16)"
+            echo "body<<$delimiter"
+            jq -r '.body // ""' <<< "$pull_request"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
       # Workflow instructions and specs come from the trusted base branch.
       - name: Check out base branch instructions
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ steps.pr.outputs.base_sha }}
           persist-credentials: false
 
       # Review the exact PR head as data only. No files, scripts, or project actions run.
       - name: Check out PR branch for read-only review context
         uses: actions/checkout@v4
         with:
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
-          ref: ${{ github.event.pull_request.head.sha }}
+          repository: ${{ steps.pr.outputs.head_repo }}
+          ref: ${{ steps.pr.outputs.head_sha }}
           path: pr-source
           fetch-depth: 1
           persist-credentials: false
@@ -49,7 +79,7 @@ jobs:
       - name: Download PR diff
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: |
           mkdir -p "$RUNNER_TEMP/pr-review"
           gh api \
@@ -64,9 +94,9 @@ jobs:
       - name: Build review packet from PR source and trusted specs
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          PR_TITLE: ${{ steps.pr.outputs.title }}
+          PR_BODY: ${{ steps.pr.outputs.body }}
           PR_SOURCE_DIR: ${{ github.workspace }}/pr-source
           PR_CHANGED_FILES_FILE: ${{ runner.temp }}/pr-review/changed-files.jsonl
           PR_DIFF_FILE: ${{ runner.temp }}/pr-review/pr.diff
@@ -158,20 +188,26 @@ jobs:
         env:
           PR_REVIEW_FILE: ${{ runner.temp }}/pr-review/review.md
           REVIEW_MODEL: ${{ steps.review.outputs.model }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
         with:
           script: |
             const fs = require('node:fs');
             const { marker, formatReviewComment } = require('./.github/scripts/pr-review-comment.cjs');
             const review = fs.readFileSync(process.env.PR_REVIEW_FILE, 'utf8');
+            const pullRequest = context.payload.pull_request ?? (await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: Number(process.env.PR_NUMBER),
+            })).data;
             const body = `${marker}\n${formatReviewComment({
               review,
               model: process.env.REVIEW_MODEL,
-              pullRequest: context.payload.pull_request,
+              pullRequest,
             })}`;
             const params = {
               owner: context.repo.owner,
               repo: context.repo.repo,
-              issue_number: context.issue.number,
+              issue_number: pullRequest.number,
               per_page: 100,
             };
             const comments = await github.paginate(github.rest.issues.listComments, params);
