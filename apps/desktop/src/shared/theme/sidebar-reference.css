@@ -42,9 +42,9 @@
 .app-shell .sidebar .tree-indent { width: 10px; flex-basis: 10px; }
 .app-shell .sidebar .tree-item > svg { flex: 0 0 14px; color: #92948c; }
 .app-shell .sidebar .tree-icon-emoji { flex: 0 0 16px; font-size: 14px; text-align: center; line-height: 1; }
-.app-shell .sidebar .tree-folder-tags { flex: 0 1 auto; gap: 3px; margin-left: auto; }
+.app-shell .sidebar .tree-folder-tags { flex: 0 0 auto; gap: 3px; margin-left: auto; }
 .app-shell .sidebar .tree-folder-timestamps { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); clip-path: inset(50%); white-space: nowrap; }
-.app-shell .sidebar .tree-folder-tag { max-width: 58px; overflow: hidden; padding: 2px 5px; border: 1px solid color-mix(in srgb, var(--tag-accent, #526b58) 25%, #e5e2dc); border-radius: 4px; background: var(--tag-light-background, #eff1eb); color: var(--tag-light-color, #435c48); font-size: 10px; font-weight: 500; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
+.app-shell .sidebar .tree-folder-tag { min-width: 0; overflow: hidden; padding: 2px 5px; border: 1px solid color-mix(in srgb, var(--tag-accent, #526b58) 25%, #e5e2dc); border-radius: 4px; background: var(--tag-light-background, #eff1eb); color: var(--tag-light-color, #435c48); font-size: 10px; font-weight: 500; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
 .app-shell .sidebar .tree-item.selected .tree-folder-tag { border-color: color-mix(in srgb, var(--tag-accent, #526b58) 35%, #e5e2dc); background: var(--tag-light-background, #eff1eb); }
 .app-shell .sidebar .tree-favorite { flex: 0 0 12px; color: #de9e26; }
 .app-shell .sidebar .sidebar-empty { padding: 8px 4px; color: #92948c; font-size: 12px; }
