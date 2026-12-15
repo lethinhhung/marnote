@@ -2,6 +2,18 @@
 
 Notable user-facing changes are recorded here for each release. Add a dated version section before creating its release tag, using `## [X.Y.Z] - YYYY-MM-DD`.
 
+## [0.5.6] - 2026-12-15
+
+### Fixed
+
+- Keep desktop note edits when switching tabs manually, and display apostrophes correctly in the web storage notice.
+- Restore the editor toolbar in the web app.
+- Continue paginating MCP workspace listings when requesting pages after the first.
+
+### Compatibility
+
+- Existing Markdown and web workspaces need no migration. macOS builds are ad hoc signed and may require first-launch approval in Privacy & Security.
+
 ## [0.5.5] - 2026-12-12
 
 ### Fixed
