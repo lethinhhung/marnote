@@ -1,4 +1,5 @@
 import type { WorkspaceTree } from "../shared/domain/workspace";
+import { normalizePath } from "./workspace/path";
 import { getDB } from "./workspace/db";
 import { QuotaExceededError, isQuotaError } from "./workspace/quota";
 import { addEntryToTree, updateEntryMetadataInTree } from "./workspace/treeMutations";
@@ -26,10 +27,6 @@ export {
 } from "./workspace/files";
 
 export { listTrash, restoreTrash, emptyTrash } from "./workspace/trash";
-
-function normalizePath(path: string): string {
-  return path.replace(/\\/g, "/").replace(/\/+/g, "/").replace(/^\/|\/$/g, "");
-}
 
 export async function openWorkspace(): Promise<WorkspaceTree> {
   const tree = await getWorkspaceTree();
