@@ -20,7 +20,7 @@ function RecentWorkspaces({ tree, recent, onOpen }: { tree: WorkspaceTree | null
   return <div className="sidebar-workspaces"><label className="recent-workspaces"><span>Recent Workspaces</span><span className="recent-workspace-select"><select aria-label="Switch workspace" value={tree?.path || ""} onChange={e => e.target.value && onOpen(e.target.value)}>{tree && <option value={tree.path}>{tree.name}</option>}{recent.filter(p => p !== tree?.path).map(path => <option key={path} value={path}>{path.split(/[\\/]/).filter(Boolean).pop()}</option>)}</select><ChevronsUpDown size={14} aria-hidden="true" /></span></label></div>;
 }
 
-const StorageNotice = () => <p className="sidebar-empty">Workspace data is stored in this browser profile\u2019s site data. You can clear it in your browser\u2019s site data settings.</p>;
+const StorageNotice = () => <p className="sidebar-empty">Workspace data is stored in this browser profile’s site data. You can clear it in your browser’s site data settings.</p>;
 const EmptyState = ({ tree, hidden }: { tree: WorkspaceTree | null; hidden: boolean }) => hidden ? null : tree ? null : <p className="sidebar-empty">Your notes and folders will appear here.</p>;
 
 function findEntry(entries: Entry[], path: string): Entry | undefined {
