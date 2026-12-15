@@ -101,12 +101,13 @@ export async function downloadNoteAsMarkdown(rootPath: string, path: string): Pr
 export async function writeFile(rootPath: string, path: string, content: string, expectedContent: string): Promise<void> {
   const tree = await getWorkspaceTree();
   if (!tree) throw new Error("Workspace not initialized");
-  const file = await getFile(tree.path, path);
+  const normalizedPath = normalizePath(path);
+  const file = await getFile(tree.path, normalizedPath);
   if (file && file.content !== expectedContent) {
     throw new Error("File was modified externally");
   }
-  await putFile(tree.path, path, content, Date.now());
-  tree.entries = updateEntryInTree(tree.entries, path, content.length === 0, Date.now());
+  await putFile(tree.path, normalizedPath, content, Date.now());
+  tree.entries = updateEntryInTree(tree.entries, normalizedPath, content.length === 0, Date.now());
   await saveWorkspaceTree(tree);
 }
 
