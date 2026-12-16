@@ -6,7 +6,7 @@ import { parseSearchQuery, searchWorkspace } from "./searchNotes";
 import { excerptQueryFor } from "@marnote/core";
 import { loadSearchIndex, updateSearchIndexContent } from "./searchIndex";
 import type { CopyNoteValue, SearchTargetAction } from "./searchActions";
-import { buildSearchChoices, type Choice } from "./buildSearchChoices";
+import { buildSearchChoices, type Choice } from "@marnote/core";
 import { SearchActionsMenu } from "./SearchActionsMenu";
 import "./search-palette.css";
 

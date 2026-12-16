@@ -57,10 +57,11 @@ function collectTags(entries: Entry[], filter: SearchFilter, words: string[], co
     const path = entry.path.toLocaleLowerCase();
     const entryTagText = (entry.metadata?.tags ?? []).join(" ").toLocaleLowerCase();
     const content = (contents[entry.path] ?? "").toLocaleLowerCase();
-    const matchesWords = !words.length || words.some((word) => title.includes(word) || path.includes(word) || entryTagText.includes(word) || content.includes(word));
+    const combinedLower = `${title} ${path} ${entryTagText} ${content}`;
+    const matchesWords = !words.length || hasWords(combinedLower, words);
     for (const tag of new Set(entry.metadata?.tags ?? [])) {
       const tagName = tag.toLocaleLowerCase();
-      if (matchesWords && (filter.tag ? tagName === filter.tag : words.some((word) => tagName.includes(word)))) counts.set(tagName, (counts.get(tagName) ?? 0) + 1);
+      if (matchesWords && (filter.tag ? tagName === filter.tag : !words.length || words.some((word) => tagName.includes(word)))) counts.set(tagName, (counts.get(tagName) ?? 0) + 1);
     }
   }
   return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name));

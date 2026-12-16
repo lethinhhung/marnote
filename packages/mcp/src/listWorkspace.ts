@@ -60,6 +60,6 @@ export async function listWorkspace(
   return {
     entries,
     offset: start,
-    nextOffset: collected.length > start + pageSize ? start + pageSize : null,
+    nextOffset: collected.length > pageSize ? start + pageSize : null,
   };
 }

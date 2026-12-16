@@ -1,9 +1,5 @@
-import { WorkspaceEntry } from "./workspace.js";
-import { normalize } from "./searchQuery.js";
-
-export function isMarkdownFile(path: string): boolean {
-  return path.toLowerCase().endsWith(".md");
-}
+import { WorkspaceEntry, isMarkdownFile } from "./workspace.js";
+import { normalize, parseQuery } from "./searchQuery.js";
 
 export function collectMarkdownEntries(
   entries: WorkspaceEntry[],
@@ -37,11 +33,7 @@ export function getEntryContent(
 
 export function makeExcerpt(content: string, query: string): string {
   const body = normalize(content);
-  const words = query
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map(normalize);
+  const words = parseQuery(query);
   if (words.length === 0) {
     const trimmed = content.replace(/\s+/g, " ").trim();
     return trimmed.slice(0, 140) + (trimmed.length > 140 ? "…" : "");

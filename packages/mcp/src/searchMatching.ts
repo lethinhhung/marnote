@@ -1,5 +1,5 @@
 import { WorkspaceEntry } from "./workspace.js";
-import { normalize, parseQuery, hasWords } from "./searchQuery.js";
+import { parseQuery, hasWords } from "./searchQuery.js";
 import { collectSearchableEntries } from "./searchEntries.js";
 import { makeExcerpt } from "./searchUtils.js";
 
@@ -24,8 +24,6 @@ export interface SearchPage {
   total: number;
 }
 
-export { normalize, parseQuery, hasWords };
-
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 
@@ -40,11 +38,12 @@ function determineMatchSource(
   tagText: string,
   content: string,
   words: string[]
-): MatchSource {
+): MatchSource | null {
   if (hasWords(title, words)) return "Title";
   if (hasWords(path, words)) return "Path";
   if (hasWords(tagText, words)) return "Tag";
-  return "Content";
+  if (hasWords(content, words)) return "Content";
+  return null;
 }
 
 function scoreForSource(source: MatchSource): number {
@@ -84,9 +83,9 @@ export function searchWorkspacePage(
   const matches: SearchMatch[] = [];
 
   for (const se of searchableEntries) {
-    if (!hasWords(se.searchableText, words)) continue;
-
     const source = determineMatchSource(se.title, se.path, se.tagText, se.normalizedContent, words);
+    if (!source) continue;
+
     const score = scoreForSource(source);
     const excerpt = makeExcerpt(se.content, query) || makeExcerpt(se.content, "");
 

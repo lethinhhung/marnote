@@ -63,7 +63,8 @@ export function useNoteTabs({ tree, note, save, select, clear, manual, askUnsave
 
   const writeDraft = async (target: string, value: string, expected: string) => {
     if (!records.dirty.has(target) || records.values[target] !== value) return true;
-    if (records.originals[target] !== expected || !await save(target, value, expected)) return false;
+    if (records.originals[target] !== undefined && records.originals[target] !== expected) return false;
+    if (!await save(target, value, expected)) return false;
     if (drafts.current.current === records) {
       records.originals[target] = value;
       if (records.values[target] === value) records.dirty.delete(target);
@@ -73,7 +74,7 @@ export function useNoteTabs({ tree, note, save, select, clear, manual, askUnsave
     return true;
   };
   const { status, saveNow } = useAutosave({
-    path, draft, noteContent: note?.content, originalContent: drafts.dirty ? drafts.expected ?? null : undefined,
+    path, draft, noteContent: note?.content, originalContent: drafts.dirty ? (drafts.expected ?? note?.content ?? null) : undefined,
     save: writeDraft, enabled: !manual,
   });
 

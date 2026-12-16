@@ -79,3 +79,21 @@ describe("searchWorkspace - path matching", () => {
     expect(pathMatch?.score).toBe(70);
   });
 });
+
+describe("searchWorkspace - source labeling", () => {
+  it("does not label a cross-field split as a Content match", () => {
+    // title has "project", path has "active"; content has neither word
+    const tree = [file("project.md", "Notes/active.md")];
+    const contents = new Map([["Notes/active.md", "hello world"]]);
+    const results = searchWorkspace(tree, "project active", { contents });
+    expect(results).toHaveLength(0);
+  });
+
+  it("still matches when one field holds every query word", () => {
+    const tree = [file("project.md", "Notes/active.md")];
+    const contents = new Map([["Notes/active.md", "project active note"]]);
+    const results = searchWorkspace(tree, "project active", { contents });
+    expect(results).toHaveLength(1);
+    expect(results[0].source).toBe("Content");
+  });
+});

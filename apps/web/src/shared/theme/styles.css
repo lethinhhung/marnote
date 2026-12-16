@@ -165,7 +165,10 @@ button, input { font: inherit; }
 .toolbar-action-menu-panel .compact-tool .tool-glyph { display: none; }
 .toolbar-action-menu-panel .compact-tool .tool-icon { display: block; flex: 0 0 14px; }
 .toolbar-action-menu-panel .compact-tool-action-12, .toolbar-action-menu-panel .compact-tool-action-13 { display: none; }
-.toolbar-actions { min-width: 0; display: flex; flex: 1 1 auto; align-items: center; gap: 4px; }
+.toolbar-actions { min-width: 0; display: flex; flex: 1 1 auto; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.toolbar-actions::-webkit-scrollbar { display: none; }
+.editor-frame .toolbar-save { width: auto; min-width: 0; height: 26px; flex: 0 0 auto; gap: 5px; padding: 0 9px; border: 1px solid #dce4d9; color: #526b58; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.editor-frame .toolbar-save:hover:not(:disabled) { background: #eff3ed; }
 .toolbar-utility { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
 .tool { width: 32px; height: 22px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: #777b73; cursor: pointer; }
 .tool:hover:not(:disabled), .tool.active { background: #eeefe9; color: #3d5a43; }

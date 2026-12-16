@@ -131,20 +131,19 @@ describe("searchWorkspace", () => {
     expect(result.notes.map((n) => n.entry.name)).toEqual(["Project Plan.md", "Meeting Notes.md"]);
   });
 
-  it("collects tags matching any query word, sorted by name", () => {
-    const result = searchWorkspace(entries, "work docs", contents);
+  it("collects tags from notes matching all query words (AND semantics), sorted by name", () => {
+    const result = searchWorkspace(entries, "meeting roadmap", contents);
     expect(result.tags.map((t) => ({ name: t.name, count: t.count }))).toEqual([
-      { name: "docs", count: 1 },
-      { name: "work", count: 2 },
+      { name: "meeting", count: 1 },
     ]);
   });
 
-  it("counts tags case-insensitively and merges case variants", () => {
-    const mixed = [...entries, entry({ name: "C.md", path: "Docs/C.md", metadata: { tags: ["Work"] } })];
-    const result = searchWorkspace(mixed, "work docs", contents);
+  it("counts tags case-insensitively and merges case variants for matching notes", () => {
+    const mixed = [...entries, entry({ name: "C.md", path: "Work/C.md", metadata: { tags: ["Work"] } })];
+    const mixedContents = { ...contents, "Work/C.md": "meeting notes" };
+    const result = searchWorkspace(mixed, "meeting roadmap", mixedContents);
     expect(result.tags.map((t) => ({ name: t.name, count: t.count }))).toEqual([
-      { name: "docs", count: 1 },
-      { name: "work", count: 3 },
+      { name: "meeting", count: 1 },
     ]);
   });
 
