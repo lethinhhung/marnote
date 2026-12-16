@@ -78,21 +78,14 @@ export function resolveWorkspaceLink(from: string, href: string): { path: string
 
 /** Find a workspace entry matching the given link from the current note. */
 export function findWorkspaceLink(entries: Entry[], from: string, href: string): Entry | undefined {
-  const candidates = [href];
-  try {
-    const url = new URL(href, window.location.href);
-    const localHost = ["localhost", "127.0.0.1", "::1"].includes(url.hostname);
-    if (url.origin === window.location.origin || localHost) candidates.push(url.pathname, url.pathname.replace(/^\//, ""));
-  } catch { /* Relative workspace paths are resolved below. */ }
   const available = new Map(flattenEntries(entries).map(entry => [entry.path, entry]));
+  const candidates = [href];
+  if (!href.startsWith("/")) candidates.push(`/${href}`);
   for (const candidate of candidates) {
     const resolved = resolveWorkspaceLink(from, candidate);
-    const entry = resolved && available.get(resolved.path);
-    if (entry) return entry;
-    if (candidate.startsWith("/")) {
-      const relative = resolveWorkspaceLink(from, candidate.slice(1));
-      const relativeEntry = relative && available.get(relative.path);
-      if (relativeEntry) return relativeEntry;
+    if (resolved) {
+      const entry = available.get(resolved.path);
+      if (entry) return entry;
     }
   }
   return undefined;
