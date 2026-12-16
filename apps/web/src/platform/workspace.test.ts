@@ -252,6 +252,53 @@ describe("workspace platform quota handling", () => {
   });
 });
 
+describe("writeFile path normalization", () => {
+  const treeWithEntry = {
+    ...defaultTree,
+    tree: {
+      ...defaultTree.tree,
+      entries: [
+        {
+          name: "test.md",
+          path: "test.md",
+          kind: "file" as const,
+          isEmpty: false,
+          modifiedMs: 1000,
+          metadata: { tags: {}, icon: "", favorite: false },
+        },
+      ],
+    },
+  };
+
+  beforeEach(() => {
+    setupBasicMocks();
+    mockGet.mockResolvedValue(treeWithEntry);
+    mockGetFromIndex.mockResolvedValue(defaultFile);
+    mockPut.mockResolvedValue(undefined);
+  });
+
+  it("updates the existing tree entry using a normalized path", async () => {
+    await writeFile("/", "/test.md", "new content", "old content");
+
+    const workspacePutCalls = mockPut.mock.calls.filter(call => call[0] === "workspace");
+    expect(workspacePutCalls.length).toBeGreaterThan(0);
+    const savedTree = workspacePutCalls[0][1].tree;
+    const entry = savedTree.entries.find((e: { path: string; modifiedMs: number }) => e.path === "test.md");
+    expect(entry).toBeDefined();
+    expect(entry.modifiedMs).toBeGreaterThan(1000);
+    expect(savedTree.entries.find((e: { path: string }) => e.path === "/test.md")).toBeUndefined();
+  });
+
+  it("stores the file under the normalized path", async () => {
+    await writeFile("/", "/test.md", "new content", "old content");
+
+    const filePutCalls = mockPut.mock.calls.filter(call => call[0] === "files");
+    expect(filePutCalls.length).toBeGreaterThan(0);
+    expect(filePutCalls[0][1].path).toBe("test.md");
+    expect(filePutCalls[0][1].path).not.toBe("/test.md");
+  });
+});
+
 describe("validateZipEntryPaths", () => {
   function createMockZip(files: Record<string, boolean>) {
     return {
