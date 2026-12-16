@@ -37,7 +37,7 @@ function makeNoteMatch(entry: Entry, words: string[], filter: SearchFilter, cont
   const source: MatchSource = words.length
     ? hasWords(title, words) ? "Title" : hasWords(path, words) ? "Folder" : hasWords(tagText, words) ? "Tag" : "Content"
     : filter.tag ? "Tag" : filter.folder ? "Folder" : "Content";
-  const combinedLower = `${title} ${path} ${tagText} ${content}`.toLocaleLowerCase();
+  const combinedLower = searchableText(entry, content);
   if (words.length && !hasWords(combinedLower, words)) return null;
   const score = source === "Title" ? 100 : source === "Folder" ? 70 : source === "Tag" ? 50 : 20;
   const titleText = entry.name.replace(/\.md$/i, "");
@@ -53,11 +53,8 @@ function collectTags(entries: Entry[], filter: SearchFilter, words: string[], co
   const counts = new Map<string, number>();
   for (const entry of entries.filter(isMarkdown)) {
     if (!folderMatches(entry.path, filter.folder) || (filter.type && filter.type !== "note")) continue;
-    const title = entry.name.replace(/\.md$/i, "").toLocaleLowerCase();
-    const path = entry.path.toLocaleLowerCase();
-    const entryTagText = (entry.metadata?.tags ?? []).join(" ").toLocaleLowerCase();
     const content = (contents[entry.path] ?? "").toLocaleLowerCase();
-    const combinedLower = `${title} ${path} ${entryTagText} ${content}`;
+    const combinedLower = searchableText(entry, content);
     const matchesWords = !words.length || hasWords(combinedLower, words);
     for (const tag of new Set(entry.metadata?.tags ?? [])) {
       const tagName = tag.toLocaleLowerCase();
@@ -65,4 +62,11 @@ function collectTags(entries: Entry[], filter: SearchFilter, words: string[], co
     }
   }
   return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function searchableText(entry: Entry, content: string): string {
+  const title = entry.name.replace(/\.md$/i, "").toLocaleLowerCase();
+  const path = entry.path.toLocaleLowerCase();
+  const tagText = (entry.metadata?.tags ?? []).join(" ").toLocaleLowerCase();
+  return `${title} ${path} ${tagText} ${content.toLocaleLowerCase()}`;
 }

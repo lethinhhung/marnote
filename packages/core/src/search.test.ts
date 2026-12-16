@@ -61,6 +61,26 @@ describe("searchWorkspace", () => {
     expect(results.notes[0]?.source).toBe("Content");
   });
 
+  it("matches words spread across title, path, tags, and content via the shared searchable text", () => {
+    const crossEntries: Entry[] = [
+      { name: "Meeting Notes.md", path: "work/2024/Meeting Notes.md", kind: "file", modifiedMs: 100, metadata: { tags: ["urgent"] } },
+    ];
+    const contents = { "work/2024/Meeting Notes.md": "quarterly planning summary" };
+    const results = searchWorkspace(crossEntries, "meeting quarterly urgent", contents);
+    expect(results.notes.map((n) => n.entry.name)).toEqual(["Meeting Notes.md"]);
+    expect(results.tags.map((t) => t.name)).toEqual(["urgent"]);
+  });
+
+  it("does not collect tags when a search word appears only in an unrelated field", () => {
+    const entries: Entry[] = [
+      { name: "plan.md", path: "project/plan.md", kind: "file", modifiedMs: 100, metadata: { tags: ["project-work"] } },
+    ];
+    const contents = { "project/plan.md": "planning phase" };
+    const results = searchWorkspace(entries, "project alpha", contents);
+    expect(results.notes).toHaveLength(0);
+    expect(results.tags).toHaveLength(0);
+  });
+
   it("matches notes in nested folder with in: filter", () => {
     const nestedEntries: Entry[] = [
       { name: "note.md", path: "work/subfolder/note.md", kind: "file", modifiedMs: 100 },
