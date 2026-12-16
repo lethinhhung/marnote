@@ -93,7 +93,7 @@ function shouldShowCreateChoice(p: Pick<Params, "tree" | "createTitle" | "parsed
   if (isIncompleteFilter(p.createTitle)) return false;
   if (p.createTitle.includes("/") || p.createTitle.includes("\\")) return false;
   if (p.createTitle.length >= 100) return false;
-  const normalizedCreateTitle = p.createTitle.toLocaleLowerCase();
+  const normalizedCreateTitle = p.createTitle.replace(/\.md$/i, "").toLocaleLowerCase();
   if (p.matches.notes.some((item) => item.entry.name.replace(/\.md$/i, "").toLocaleLowerCase() === normalizedCreateTitle)) return false;
   return true;
 }
