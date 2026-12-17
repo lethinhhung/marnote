@@ -121,4 +121,17 @@ describe("makeExcerpt", () => {
     expect(excerpt.startsWith("…")).toBe(true);
     expect(excerpt.endsWith("…")).toBe(true);
   });
+
+  it("correctly centers excerpt when content contains Unicode chars that expand on case-folding", () => {
+    // İ (U+0130) expands to 'i' + combining dot (U+0307) when lowercased
+    // Two İ chars before the match create a 2-char offset in normalized indices
+    const content = "A".repeat(100) + " İ " + "C".repeat(100) + " İ " + "TARGET" + "B".repeat(100);
+    const excerpt = makeExcerpt(content, "target");
+    expect(excerpt).toContain("TARGET");
+    expect(excerpt.startsWith("…")).toBe(true);
+    expect(excerpt.endsWith("…")).toBe(true);
+    // The excerpt should be centered on TARGET at original index ~204
+    // Not shifted by the normalization offset
+    expect(excerpt).toContain("İ");
+  });
 });
