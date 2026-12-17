@@ -2,6 +2,17 @@
 
 Notable user-facing changes are recorded here for each release. Add a dated version section before creating its release tag, using `## [X.Y.Z] - YYYY-MM-DD`.
 
+## [0.5.7] - 2026-12-17
+
+### Fixed
+
+- Correctly rename web workspace folders and handle nested notes and normalized save paths.
+- Keep local file references from being treated as web links, and avoid offering duplicate note creation from search.
+
+### Compatibility
+
+- Existing Markdown and web workspaces need no migration. macOS builds are ad hoc signed and may require first-launch approval in Privacy & Security.
+
 ## [0.5.6] - 2026-12-15
 
 ### Fixed
