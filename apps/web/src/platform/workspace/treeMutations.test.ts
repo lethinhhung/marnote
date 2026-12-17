@@ -104,6 +104,13 @@ describe("moveEntryInTree", () => {
     expect(findEntry(result, "a.md")).toBeUndefined();
   });
 
+  it("renames a folder and rebases all descendant paths", () => {
+    const entries = [folder("docs", [folder("docs/guides", [file("docs/guides/start.md")])])];
+    const result = moveEntryInTree(entries, "docs", "articles");
+    expect(findEntry(result, "articles/guides/start.md")?.path).toBe("articles/guides/start.md");
+    expect(findEntry(result, "docs")).toBeUndefined();
+  });
+
   it("returns entries unchanged when the source is missing", () => {
     const entries = [file("a.md")];
     const result = moveEntryInTree(entries, "missing.md", "b.md");

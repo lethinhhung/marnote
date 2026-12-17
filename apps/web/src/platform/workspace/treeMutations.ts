@@ -76,7 +76,13 @@ export function moveEntryInTree(entries: Entry[], sourcePath: string, destPath: 
   const removeResult = entries
     .map((entry) => {
       if (entry.path === sourcePath) {
-        movedEntry = { ...entry, path: destPath, name: destPath.split("/").pop() || destPath };
+        const rebase = (child: Entry): Entry => ({
+          ...child,
+          path: destPath + child.path.slice(sourcePath.length),
+          ...(child.children ? { children: child.children.map(rebase) } : {}),
+        });
+        movedEntry = rebase(entry);
+        movedEntry.name = destPath.split("/").pop() || destPath;
         return null;
       }
       if (entry.children) {
