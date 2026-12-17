@@ -266,6 +266,22 @@ describe("normalizeLinkUrl", () => {
     expect(normalizeLinkUrl("unknown.md")).toBe("unknown.md");
   });
 
+  it("treats bare filenames with common file extensions as workspace paths, not domains", () => {
+    expect(normalizeLinkUrl("file.txt")).toBe("file.txt");
+    expect(normalizeLinkUrl("image.png")).toBe("image.png");
+    expect(normalizeLinkUrl("data.json")).toBe("data.json");
+    expect(normalizeLinkUrl("script.js")).toBe("script.js");
+    expect(normalizeLinkUrl("style.css")).toBe("style.css");
+    expect(normalizeLinkUrl("document.pdf")).toBe("document.pdf");
+  });
+
+  it("still normalizes bare domains to HTTPS", () => {
+    expect(normalizeLinkUrl("example.com")).toBe("https://example.com");
+    expect(normalizeLinkUrl("example.org")).toBe("https://example.org");
+    expect(normalizeLinkUrl("www.example.com")).toBe("https://www.example.com");
+    expect(normalizeLinkUrl("sub.domain.co.uk")).toBe("https://sub.domain.co.uk");
+  });
+
   it("leaves plain text and localhost unchanged", () => {
     expect(normalizeLinkUrl("some words")).toBe("some words");
     expect(normalizeLinkUrl("localhost:3000/page")).toBe("localhost:3000/page");

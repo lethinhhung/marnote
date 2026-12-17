@@ -33,6 +33,7 @@ function safeDecode(value: string): string | null {
 const domain = /^(?:www\.)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#]|$)/i;
 const domainWithPath = /^(?:www\.)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?[/?#]/i;
 const externalScheme = /^[a-z][a-z\d+.-]*:/i;
+const fileExtension = /\.(?:txt|png|jpe?g|gif|svg|pdf|json|csv|js|ts|jsx|tsx|css|html?|xml|ya?ml|toml|ini|cfg|conf|log|bak|tmp|zip|tar|gz|mp4|mp3|wav|mov|avi|docx?|xlsx?|pptx?)(?:[?#].*)?$/i;
 
 /** Check if a value is an external URL (has a scheme or is protocol-relative). */
 export function isExternalUrl(value: string): boolean {
@@ -44,7 +45,7 @@ export function normalizeLinkUrl(value: string): string {
   const href = value.trim();
   if (isExternalUrl(href) || href.startsWith("/")) return href;
   if (domainWithPath.test(href)) return `https://${href}`;
-  if (href.startsWith("./") || href.startsWith("../") || href.endsWith("/") || /(?:^|\/)\.{0,2}[^/]*\.md(?:[?#].*)?$/i.test(href)) return href;
+  if (href.startsWith("./") || href.startsWith("../") || href.endsWith("/") || /(?:^|\/)\.{0,2}[^/]*\.md(?:[?#].*)?$/i.test(href) || fileExtension.test(href)) return href;
   if (domain.test(href)) return `https://${href}`;
   return href;
 }

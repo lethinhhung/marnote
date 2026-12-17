@@ -188,6 +188,30 @@ describe("workspace platform quota handling", () => {
     await expect(moveFile("/", "source.md", "dest.md")).rejects.toThrow(QuotaExceededError);
   });
 
+  it("renames a folder and moves its stored notes", async () => {
+    const tree = {
+      ...defaultTree,
+      tree: { ...defaultTree.tree, entries: [{ name: "docs", path: "docs", kind: "directory" as const, children: [{ name: "guide.md", path: "docs/guide.md", kind: "file" as const }] }] },
+    };
+    mockGet.mockResolvedValueOnce(tree);
+    mockGetAllFromIndex.mockResolvedValueOnce([{ ...defaultFileForMove, path: "docs/guide.md", id: "/:docs/guide.md" }]);
+
+    await moveFile("/", "docs", "articles");
+
+    expect(mockPut).toHaveBeenCalledWith("files", expect.objectContaining({ path: "articles/guide.md", content: "source content" }));
+    expect(mockDelete).toHaveBeenCalledWith("files", "/:docs/guide.md");
+    const savedTree = mockPut.mock.calls.find(([store]) => store === "workspace")?.[1];
+    expect(savedTree.tree.entries[0].path).toBe("articles");
+    expect(savedTree.tree.entries[0].children[0].path).toBe("articles/guide.md");
+  });
+
+  it("does nothing when a path is renamed to itself", async () => {
+    await moveFile("/", "source.md", "source.md");
+
+    expect(mockPut).not.toHaveBeenCalled();
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
   it("updateEntryMetadata throws QuotaExceededError when saveWorkspaceTree fails with quota error", async () => {
     mockPut.mockRejectedValueOnce(QUOTA_ERROR);
 
@@ -249,6 +273,53 @@ describe("workspace platform quota handling", () => {
       expect(error).toBeInstanceOf(QuotaExceededError);
       expect((error as QuotaExceededError).name).toBe("QuotaExceededError");
     }
+  });
+});
+
+describe("writeFile path normalization", () => {
+  const treeWithEntry = {
+    ...defaultTree,
+    tree: {
+      ...defaultTree.tree,
+      entries: [
+        {
+          name: "test.md",
+          path: "test.md",
+          kind: "file" as const,
+          isEmpty: false,
+          modifiedMs: 1000,
+          metadata: { tags: {}, icon: "", favorite: false },
+        },
+      ],
+    },
+  };
+
+  beforeEach(() => {
+    setupBasicMocks();
+    mockGet.mockResolvedValue(treeWithEntry);
+    mockGetFromIndex.mockResolvedValue(defaultFile);
+    mockPut.mockResolvedValue(undefined);
+  });
+
+  it("updates the existing tree entry using a normalized path", async () => {
+    await writeFile("/", "/test.md", "new content", "old content");
+
+    const workspacePutCalls = mockPut.mock.calls.filter(call => call[0] === "workspace");
+    expect(workspacePutCalls.length).toBeGreaterThan(0);
+    const savedTree = workspacePutCalls[0][1].tree;
+    const entry = savedTree.entries.find((e: { path: string; modifiedMs: number }) => e.path === "test.md");
+    expect(entry).toBeDefined();
+    expect(entry.modifiedMs).toBeGreaterThan(1000);
+    expect(savedTree.entries.find((e: { path: string }) => e.path === "/test.md")).toBeUndefined();
+  });
+
+  it("stores the file under the normalized path", async () => {
+    await writeFile("/", "/test.md", "new content", "old content");
+
+    const filePutCalls = mockPut.mock.calls.filter(call => call[0] === "files");
+    expect(filePutCalls.length).toBeGreaterThan(0);
+    expect(filePutCalls[0][1].path).toBe("test.md");
+    expect(filePutCalls[0][1].path).not.toBe("/test.md");
   });
 });
 

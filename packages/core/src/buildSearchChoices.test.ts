@@ -146,6 +146,24 @@ describe("buildSearchChoices", () => {
     expect(choices.some((c) => c.type === "create")).toBe(false);
   });
 
+  it("does not add a create choice when the title ends in .md and a same-named note exists", () => {
+    const choices = runChoices({
+      tree: baseTree,
+      createTitle: "existing.md",
+      matches: { notes: [noteMatch(fileEntry("existing.md", "existing.md"))], folders: [], tags: [] },
+    });
+    expect(choices.some((c) => c.type === "create")).toBe(false);
+  });
+
+  it("still adds a create choice when the title ends in .md but no same-named note exists", () => {
+    const choices = runChoices({
+      tree: baseTree,
+      createTitle: "new.md",
+      matches: { notes: [], folders: [], tags: [] },
+    });
+    expect(choices.some((c) => c.type === "create")).toBe(true);
+  });
+
   it("does not add a create choice when the title looks like an incomplete filter", () => {
     const choices = runChoices({ tree: baseTree, createTitle: "tag:work" });
     expect(choices.some((c) => c.type === "create")).toBe(false);
