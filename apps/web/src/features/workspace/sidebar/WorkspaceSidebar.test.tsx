@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
 
@@ -14,7 +15,8 @@ describe("WorkspaceSidebar", () => {
     expect(screen.getByText("Workspace data is stored in this browser profile’s site data. You can clear it in your browser’s site data settings.")).toBeInTheDocument();
   });
 
-  it("creates a note in the folder selected from its context menu", () => {
+  it("creates a note in the folder selected from its context menu", async () => {
+    const user = userEvent.setup();
     const onCreate = vi.fn();
     render(<WorkspaceSidebar
       tree={{ name: "Notes", path: "/", entries: [{ name: "docs", path: "docs", kind: "directory", children: [] }] }}
@@ -25,8 +27,8 @@ describe("WorkspaceSidebar", () => {
     />);
 
     fireEvent.contextMenu(screen.getByRole("button", { name: "docs" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "New note here" }));
-    fireEvent.submit(screen.getByRole("textbox", { name: "Note name" }).closest("form")!);
+    await user.click(screen.getByRole("menuitem", { name: "New note here" }));
+    await user.keyboard("{Enter}");
 
     expect(onCreate).toHaveBeenCalledWith("docs/Untitled.md");
   });
