@@ -192,64 +192,25 @@ describe("useAutosave", () => {
     expect(result.current.status).toBe("saved");
   });
 
-  it("stale save completion does not overwrite status from a newer save", async () => {
+  it("serializes autosaves and saves newer drafts against the latest content", async () => {
     let firstSaveResolve: (value: boolean) => void;
-    let secondSaveResolve: (value: boolean) => void;
-
-    const save = vi
-      .fn()
-      .mockImplementationOnce(
-        () =>
-          new Promise<boolean>((resolve) => {
-            firstSaveResolve = resolve;
-          })
-      )
-      .mockImplementationOnce(
-        () =>
-          new Promise<boolean>((resolve) => {
-            secondSaveResolve = resolve;
-          })
-      );
-
-    const onStatusChange = vi.fn();
-
-    const { result, rerender } = renderHook(
-      ({ draft }) =>
-        useAutosave({
-          path: "/test/note.md",
-          draft,
-          noteContent: "original content",
-          save,
-          onStatusChange,
-        }),
-      { initialProps: { draft: "original content" } }
+    const save = vi.fn()
+      .mockImplementationOnce(() => new Promise<boolean>(resolve => { firstSaveResolve = resolve; }))
+      .mockResolvedValueOnce(true);
+    const { rerender } = renderHook(
+      ({ draft, noteContent }) => useAutosave({ path: "/test/note.md", draft, noteContent, save }),
+      { initialProps: { draft: "original content", noteContent: "original content" } }
     );
 
-    rerender({ draft: "first change" });
-    await act(async () => {
-      vi.advanceTimersByTime(650);
-    });
+    rerender({ draft: "first change", noteContent: "original content" });
+    await act(async () => { vi.advanceTimersByTime(650); });
+    rerender({ draft: "second change", noteContent: "original content" });
+    await act(async () => { vi.advanceTimersByTime(650); });
+    expect(save).toHaveBeenCalledTimes(1);
 
-    rerender({ draft: "second change" });
-    await act(async () => {
-      vi.advanceTimersByTime(650);
-    });
-
-    expect(save).toHaveBeenCalledTimes(2);
-
-    await act(async () => {
-      secondSaveResolve!(true);
-      await vi.runAllTimersAsync();
-    });
-
-    expect(onStatusChange).toHaveBeenLastCalledWith("saved");
-
-    await act(async () => {
-      firstSaveResolve!(false);
-      await vi.runAllTimersAsync();
-    });
-
-    expect(onStatusChange).toHaveBeenLastCalledWith("saved");
-    expect(result.current.status).toBe("saved");
+    await act(async () => { firstSaveResolve!(true); });
+    rerender({ draft: "second change", noteContent: "first change" });
+    await act(async () => { vi.advanceTimersByTime(650); });
+    expect(save).toHaveBeenNthCalledWith(2, "/test/note.md", "second change", "first change");
   });
 });

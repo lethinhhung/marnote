@@ -88,6 +88,14 @@ describe("addEntryToTree", () => {
     addEntryToTree(entries, "b.md", "file", false, 2);
     expect(entries).toHaveLength(1);
   });
+
+  it("adds a note and folder inside a nested directory", () => {
+    const entries = [folder("docs", [folder("docs/guides")])];
+    const withNote = addEntryToTree(entries, "docs/guides/start.md", "file", true, 2);
+    const result = addEntryToTree(withNote, "docs/guides/examples", "directory", true, 3);
+    expect(findEntry(result, "docs/guides/start.md")?.kind).toBe("file");
+    expect(findEntry(result, "docs/guides/examples")?.kind).toBe("directory");
+  });
 });
 
 describe("moveEntryInTree", () => {
@@ -109,6 +117,14 @@ describe("moveEntryInTree", () => {
     const result = moveEntryInTree(entries, "docs", "articles");
     expect(findEntry(result, "articles/guides/start.md")?.path).toBe("articles/guides/start.md");
     expect(findEntry(result, "docs")).toBeUndefined();
+  });
+
+  it("renames a nested folder without losing it from the tree", () => {
+    const entries = [folder("docs", [folder("docs/guides", [folder("docs/guides/old", [file("docs/guides/old/start.md")])])])];
+    const result = moveEntryInTree(entries, "docs/guides/old", "docs/guides/new");
+    expect(findEntry(result, "docs/guides/new")?.kind).toBe("directory");
+    expect(findEntry(result, "docs/guides/new/start.md")?.path).toBe("docs/guides/new/start.md");
+    expect(findEntry(result, "docs/guides/old")).toBeUndefined();
   });
 
   it("returns entries unchanged when the source is missing", () => {
