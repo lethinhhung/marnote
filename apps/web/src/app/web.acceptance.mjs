@@ -59,7 +59,7 @@ try {
   await nestedNote.press("Enter");
   await page.waitForFunction(async () => {
     const db = await new Promise((resolve, reject) => {
-      const request = indexedDB.open("marnote-web", 1);
+      const request = globalThis.indexedDB.open("marnote-web", 1);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
@@ -70,7 +70,7 @@ try {
   });
   const nestedState = await page.evaluate(async () => {
       const db = await new Promise((resolve, reject) => {
-      const request = indexedDB.open("marnote-web", 1);
+      const request = globalThis.indexedDB.open("marnote-web", 1);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
@@ -92,14 +92,14 @@ try {
   await renameFolder.press("Enter");
   await page.getByRole("button", { name: "Renamed", exact: true }).waitFor();
   const renamedEntries = await page.evaluate(async () => {
-    const request = indexedDB.open("marnote-web", 1);
+    const request = globalThis.indexedDB.open("marnote-web", 1);
     const db = await new Promise(resolve => { request.onsuccess = () => resolve(request.result); });
     const read = db.transaction("workspace", "readonly").objectStore("workspace").get("default");
     return await new Promise(resolve => { read.onsuccess = () => resolve(read.result?.tree.entries); });
   });
   assert(hasEntry(renamedEntries, "Parent/Renamed/Nested.md"));
   const renamedFiles = await page.evaluate(async () => {
-    const request = indexedDB.open("marnote-web", 1);
+    const request = globalThis.indexedDB.open("marnote-web", 1);
     const db = await new Promise(resolve => { request.onsuccess = () => resolve(request.result); });
     const read = db.transaction("files", "readonly").objectStore("files").getAll();
     return await new Promise(resolve => { read.onsuccess = () => resolve(read.result); });
@@ -116,7 +116,7 @@ try {
   await page.waitForTimeout(700);
   assert.equal(await page.getByRole("alert").filter({ hasText: "File was modified externally" }).count(), 0);
   await page.getByRole("button", { name: "Findings.md", exact: true }).click();
-  await page.waitForFunction(() => document.querySelector(".address-location")?.textContent?.includes("Findings.md"));
+  await page.waitForFunction(() => globalThis.document.querySelector(".address-location")?.textContent?.includes("Findings.md"));
 
   await context.setOffline(true);
   await editor.fill("# Offline acceptance\n\nA searchable browser note.");
