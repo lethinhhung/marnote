@@ -59,59 +59,38 @@ export function addEntryToTree(
     ];
   }
   const parentPath = parts.slice(0, -1).join("/");
-  return entries.map((entry) => {
+  const name = parts[parts.length - 1];
+  const insert = (items: Entry[]): Entry[] => items.map(entry => {
     if (entry.path === parentPath && entry.kind === "directory") {
-      const newChildren = addEntryToTree(entry.children ?? [], targetPath, kind, isEmpty, modifiedMs, metadata);
-      return { ...entry, children: newChildren };
+      const children = entry.children ?? [];
+      if (children.some(child => child.path === targetPath)) return entry;
+      return { ...entry, children: [...children, { name, path: targetPath, kind, isEmpty, modifiedMs, metadata, children: kind === "directory" ? [] : undefined }] };
     }
-    if (entry.children) {
-      return { ...entry, children: addEntryToTree(entry.children, targetPath, kind, isEmpty, modifiedMs, metadata) };
-    }
-    return entry;
+    return entry.children ? { ...entry, children: insert(entry.children) } : entry;
   });
+  return insert(entries);
 }
 
 export function moveEntryInTree(entries: Entry[], sourcePath: string, destPath: string): Entry[] {
-  let movedEntry: Entry | null = null;
-  const removeResult = entries
-    .map((entry) => {
-      if (entry.path === sourcePath) {
-        const rebase = (child: Entry): Entry => ({
-          ...child,
-          path: destPath + child.path.slice(sourcePath.length),
-          ...(child.children ? { children: child.children.map(rebase) } : {}),
-        });
-        movedEntry = rebase(entry);
-        movedEntry.name = destPath.split("/").pop() || destPath;
-        return null;
-      }
-      if (entry.children) {
-        const newChildren = moveEntryInTree(entry.children, sourcePath, destPath);
-        if (newChildren !== entry.children) {
-          return { ...entry, children: newChildren };
-        }
-      }
-      return entry;
-    })
-    .filter((entry): entry is Entry => entry !== null);
-
-  const entryToMove = movedEntry;
-  if (!entryToMove) return removeResult;
-
+  const source = findEntry(entries, sourcePath);
+  if (!source) return entries;
+  const rebase = (entry: Entry): Entry => ({
+    ...entry,
+    path: destPath + entry.path.slice(sourcePath.length),
+    ...(entry.children ? { children: entry.children.map(rebase) } : {}),
+  });
+  const entryToMove = rebase(source);
+  entryToMove.name = destPath.split("/").pop() || destPath;
+  const removeResult = removeEntryFromTree(entries, sourcePath);
   const destParts = destPath.split("/").filter(Boolean);
   if (destParts.length === 1) {
     return [...removeResult, entryToMove];
   }
   const parentPath = destParts.slice(0, -1).join("/");
-  return removeResult.map((entry) => {
-    if (entry.path === parentPath && entry.kind === "directory") {
-      return { ...entry, children: [...(entry.children ?? []), entryToMove] };
-    }
-    if (entry.children) {
-      return { ...entry, children: moveEntryInTree(entry.children, sourcePath, destPath) };
-    }
-    return entry;
-  });
+  const insert = (items: Entry[]): Entry[] => items.map(entry => entry.path === parentPath && entry.kind === "directory"
+    ? { ...entry, children: [...(entry.children ?? []), entryToMove] }
+    : entry.children ? { ...entry, children: insert(entry.children) } : entry);
+  return insert(removeResult);
 }
 
 export function removeEntryFromTree(entries: Entry[], targetPath: string): Entry[] {

@@ -37,7 +37,7 @@ export function NoteEditor({ value, onChange, source, heading, path = "", rootPa
   const slash = useSlashMenu({ editorRef, onEmoji: emoji.openPicker });
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ codeBlock: false }),
+      StarterKit.configure({ codeBlock: false, link: false }),
       TaskList,
       TaskItem.configure({ nested: true }),
       TableKit.configure({ table: { cellMinWidth: 120 } }),
