@@ -21,7 +21,7 @@ export function useAutosave({
 }: AutosaveOptions) {
   const saveSequence = useRef(0);
   const timer = useRef<number | null>(null);
-  const savingNow = useRef(false);
+  const inFlight = useRef<Promise<boolean> | null>(null);
   const [status, setStatus] = useState<"saved" | "saving" | "error">("saved");
   const current = useRef({ path, draft, noteContent, originalContent, save, onStatusChange });
   current.current = { path, draft, noteContent, originalContent, save, onStatusChange };
@@ -35,20 +35,23 @@ export function useAutosave({
   useEffect(() => {
     if (!enabled || !path || noteContent === undefined) return;
     if (draft === noteContent || originalContent == null) return;
-    if (savingNow.current) return;
+    if (inFlight.current) return;
 
     const sequence = ++saveSequence.current;
     const scheduled = window.setTimeout(() => {
       timer.current = null;
+      if (inFlight.current) return;
       setStatus("saving");
       current.current.onStatusChange?.("saving");
-      void current.current.save(path, draft, originalContent).then((saved) => {
+      const request = current.current.save(path, draft, originalContent);
+      inFlight.current = request;
+      void request.then((saved) => {
         if (sequence === saveSequence.current) {
           const nextStatus = saved ? "saved" : "error";
           setStatus(nextStatus);
           current.current.onStatusChange?.(nextStatus);
         }
-      });
+      }).finally(() => { if (inFlight.current === request) inFlight.current = null; });
     }, 650);
     timer.current = scheduled;
     return () => window.clearTimeout(scheduled);
@@ -60,20 +63,25 @@ export function useAutosave({
     if (value.originalContent == null) return false;
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = null;
+    if (inFlight.current && !await inFlight.current) return false;
+    const latest = current.current;
+    if (!latest.path || latest.noteContent === undefined || latest.draft === latest.noteContent) return true;
+    if (latest.originalContent == null) return false;
     const sequence = ++saveSequence.current;
     setStatus("saving");
-    value.onStatusChange?.("saving");
-    savingNow.current = true;
+    latest.onStatusChange?.("saving");
+    const request = latest.save(latest.path, latest.draft, latest.originalContent);
+    inFlight.current = request;
     try {
-      const saved = await value.save(value.path, value.draft, value.originalContent);
+      const saved = await request;
       if (sequence === saveSequence.current) {
         const next = saved ? "saved" : "error";
         setStatus(next);
-        value.onStatusChange?.(next);
+        latest.onStatusChange?.(next);
       }
       return saved;
     } finally {
-      savingNow.current = false;
+      if (inFlight.current === request) inFlight.current = null;
     }
   }, []);
   return { status, saveSequence, saveNow };

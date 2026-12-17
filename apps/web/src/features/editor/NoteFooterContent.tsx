@@ -54,7 +54,7 @@ const TagsControl = ({ hasTagGroup, selectedTags, tags, updateMetadata, path }: 
   return updateMetadata && path ? <NoteFooterTags selectedTags={selectedTags} tags={tags ?? {}} updateMetadata={updateMetadata} path={path} /> : <span className="note-footer-tag-group" />;
 };
 
-export const NoteFooterContent = forwardRef<HTMLElement, Props>(({ value, path, kind, workspaceName, hasOpenNote = true, saveStatus, saveMode, dirty, onSaveModeChange, metadata, updateMetadata, tags = {}, compact, positionFooterMenus }: Props) => {
+export const NoteFooterContent = forwardRef<HTMLElement, Props>(({ value, path, kind, workspaceName, hasOpenNote = true, saveStatus, saveMode, dirty, onSaveModeChange, metadata, updateMetadata, tags = {}, compact, positionFooterMenus }: Props, ref) => {
   const { words, characters, lines, readingTimeMinutes } = calculateNoteStats(value);
   const selectedTags = metadata?.tags ?? [];
   const hasCreated = !!metadata?.createdMs;
@@ -63,10 +63,10 @@ export const NoteFooterContent = forwardRef<HTMLElement, Props>(({ value, path, 
   const hasIconGroup = !!(updateMetadata && path);
   const handleToggleFavorite = () => { if (!updateMetadata || !path) return; updateMetadata(path, { favorite: !metadata?.favorite }); };
 
-  if (!hasOpenNote) return <footer className={`note-footer${compact ? " compact" : ""}`}>{workspaceName && <span className="note-footer-path" title={workspaceName}>{workspaceName}</span>}</footer>;
+  if (!hasOpenNote) return <footer ref={ref} className={`note-footer${compact ? " compact" : ""}`}>{workspaceName && <span className="note-footer-path" title={workspaceName}>{workspaceName}</span>}</footer>;
 
   return (
-    <footer className={`note-footer${compact ? " compact" : ""}`}>
+    <footer ref={ref} className={`note-footer${compact ? " compact" : ""}`}>
       {compact ? (
         <>
           {kind === "note" && <SaveStatus saveStatus={saveStatus} dirty={dirty} />}
