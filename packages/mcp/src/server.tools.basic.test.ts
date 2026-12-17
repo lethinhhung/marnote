@@ -48,4 +48,23 @@ describe("initializeServer - basic tools", () => {
     const result = await getTools(server).read_note.handler({ path: "folder/inner.md" });
     expect(result.content[0].text).toBe("# Inner Note");
   });
+
+  it("multiple servers maintain independent workspace state", async () => {
+    const tempDir2 = await createTempDir();
+    try {
+      await fs.writeFile(join(tempDir2, "other.md"), "# Other Workspace");
+      const server1 = await initializeServer({ workspacePath: tempDir });
+      const server2 = await initializeServer({ workspacePath: tempDir2 });
+
+      const result1 = await getTools(server1).list_workspace.handler({});
+      const page1 = JSON.parse(result1.content[0].text) as { entries: Array<{ name: string }> };
+      expect(page1.entries.map((e) => e.name).sort()).toEqual(["folder", "inner.md", "note.md"]);
+
+      const result2 = await getTools(server2).list_workspace.handler({});
+      const page2 = JSON.parse(result2.content[0].text) as { entries: Array<{ name: string }> };
+      expect(page2.entries.map((e) => e.name)).toEqual(["other.md"]);
+    } finally {
+      await cleanupTempDir(tempDir2);
+    }
+  });
 });
