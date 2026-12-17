@@ -1,6 +1,6 @@
 [package]
 name = "marnote"
-version = "0.5.7"
+version = "0.5.8"
 description = "A local-first Markdown workspace"
 authors = ["Marnote"]
 edition = "2021"
