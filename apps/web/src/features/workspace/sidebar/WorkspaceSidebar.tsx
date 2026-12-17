@@ -11,6 +11,7 @@ import { FolderContextMenu } from "./FolderContextMenu";
 import { SidebarTreeHeader } from "./SidebarTreeHeader";
 import type { TrashItem } from "../../../platform/workspace";
 import type { ExplorerSort } from "../sortEntries";
+import { rebasePath } from "../state/workspacePaths";
 import "../../../shared/theme/sidebar-reference.css";
 
 type Props = { tree: WorkspaceTree | null; selected: string; recent: string[]; width: number; collapsed: boolean; peekOpen: boolean; trash: TrashItem[]; onListTrash: () => void; onRestoreTrash: (id: string) => void; onEmptyTrash: () => void; onDefault: () => void; onOpen: (path: string) => void; onSelect: (e: Entry) => void; onTargetChange?: (path: string, kind: "note" | "folder") => void; onCreate: (p: string) => void; onCreateFolder: (p: string) => void; onRename: (p: string, n: string) => void; onDelete: (p: string) => void; onMove: (source: string, destination: string) => Promise<boolean>; onReorder: (parent: string, paths: string[]) => Promise<boolean>; onUpdateMetadata?: (path: string, metadata: UpdateEntryMetadataInput) => void };
@@ -60,7 +61,21 @@ export function WorkspaceSidebar(props: Props) {
 
   useSearchExplorerActions({ setEdit, setSelectedFolder, setTreeFocus, setHideFolders, selected: props.selected, selectedFolder, onDelete: props.onDelete, onTargetChange: props.onTargetChange });
 
-  const saveEdit = (name: string) => { if (!edit) return; if (edit.kind.startsWith("rename")) { const p = edit.path.split("/").slice(0, -1).join("/"); const n = [p, name].filter(Boolean).join("/"); props.onRename(edit.path, edit.kind === "rename-note" && !n.toLowerCase().endsWith(".md") ? `${n}.md` : n); } else { const p = [edit.path.replace(/\/$/, ""), name].filter(Boolean).join("/"); if (edit.kind === "note") props.onCreate(uniqueCreatePath(tree?.entries ?? [], p.toLowerCase().endsWith(".md") ? p : `${p}.md`)); else props.onCreateFolder(uniqueCreatePath(tree?.entries ?? [], p)); } setEdit(null); };
+  const saveEdit = (name: string) => {
+    if (!edit) return;
+    if (edit.kind.startsWith("rename")) {
+      const parent = edit.path.split("/").slice(0, -1).join("/");
+      const next = [parent, name].filter(Boolean).join("/");
+      const destination = edit.kind === "rename-note" && !next.toLowerCase().endsWith(".md") ? `${next}.md` : next;
+      if (edit.kind === "rename-folder") setSelectedFolder(current => rebasePath(current, edit.path, destination));
+      props.onRename(edit.path, destination);
+    } else {
+      const path = [edit.path.replace(/\/$/, ""), name].filter(Boolean).join("/");
+      if (edit.kind === "note") props.onCreate(uniqueCreatePath(tree?.entries ?? [], path.toLowerCase().endsWith(".md") ? path : `${path}.md`));
+      else props.onCreateFolder(uniqueCreatePath(tree?.entries ?? [], path));
+    }
+    setEdit(null);
+  };
 
   const hidden = props.collapsed && !props.peekOpen;
   useEffect(() => { ref.current?.toggleAttribute("inert", hidden); }, [hidden]);
