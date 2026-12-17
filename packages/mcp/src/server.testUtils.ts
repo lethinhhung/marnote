@@ -1,8 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { promises as fs } from "fs";
-import { join } from "path";
-import { tmpdir } from "os";
 import { ChildProcess } from "child_process";
+export { createTempDir, cleanupTempDir } from "./test-utils.js";
 
 export interface RegisteredTool {
   handler: (args: unknown) => Promise<{ content: Array<{ type: string; text: string }> }>;
@@ -15,17 +13,6 @@ export interface SearchResult {
 
 export function getTools(server: McpServer): Record<string, RegisteredTool> {
   return (server as unknown as { _registeredTools: Record<string, RegisteredTool> })._registeredTools;
-}
-
-export async function createTempDir(): Promise<string> {
-  const nanos = Date.now() + Math.random();
-  const path = join(tmpdir(), `marnote_mcp_server_test_${nanos}`);
-  await fs.mkdir(path, { recursive: true });
-  return path;
-}
-
-export async function cleanupTempDir(path: string): Promise<void> {
-  await fs.rm(path, { recursive: true, force: true });
 }
 
 export interface McpRequest {
