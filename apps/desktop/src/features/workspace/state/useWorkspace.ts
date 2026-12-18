@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react";
-import { createFile, createFolder, deleteFile, emptyTrash as emptyTrashApi, listTrash, listWorkspace, moveFile, readFile, renameWorkspaceTag, restoreTrash, saveManualOrder, saveWorkspaceTags, updateEntryMetadata, writeFile } from "../../../platform/workspace";
-import type { UpdateEntryMetadataInput } from "../../../platform/workspace";
+import { createFile, createFolder, deleteFile, emptyTrash as emptyTrashApi, listTrash, listWorkspace, moveFile, readFile, restoreTrash, saveManualOrder, writeFile } from "../../../platform/workspace";
 import type { Entry, WorkspaceTree } from "../workspaceTypes";
 import { useWorkspaceRecent } from "./useWorkspaceRecent";
 import { isSameOrDescendant, rebasePath } from "./workspacePaths";
 import type { TrashItem } from "../../../platform/workspace";
-import { DEFAULT_TAG_COLOR, saveWorkspace, updateEntryEmptiness, updateSavedEntry } from "@marnote/core";
+import { saveWorkspace, updateEntryEmptiness, updateSavedEntry } from "@marnote/core";
 import { useWorkspaceRefresh } from "./useWorkspaceRefresh";
+import { useWorkspaceTags } from "./useWorkspaceTags";
 
 export function useWorkspace() {
   const [tree, setTree] = useState<WorkspaceTree | null>(null);
@@ -89,22 +89,7 @@ export function useWorkspace() {
   const createDirectory = (path: string) => mutate(async () => {
     if (tree) await createFolder(tree.path, path);
   });
-  const updateMetadata = (path: string, metadata: UpdateEntryMetadataInput) => mutate(async () => {
-    if (tree) {
-      await updateEntryMetadata(tree.path, path, metadata);
-      if (metadata.tags) {
-        const tags = { ...(tree.tags ?? {}) };
-        metadata.tags.forEach(tag => { if (!tags[tag]) tags[tag] = DEFAULT_TAG_COLOR; });
-        await saveWorkspaceTags(tree.path, tags);
-      }
-    }
-  });
-  const updateTagColor = (name: string, color: string) => mutate(async () => {
-    if (tree) await saveWorkspaceTags(tree.path, { ...(tree.tags ?? {}), [name]: color });
-  });
-  const editTag = (oldName: string, newName: string, color: string) => mutate(async () => {
-    if (tree) await renameWorkspaceTag(tree.path, oldName, newName, color);
-  });
+  const { updateMetadata, updateTagColor, editTag } = useWorkspaceTags({ tree, mutate, setError });
   const reorder = async (parent: string, paths: string[]) => {
     if (!tree) return false;
     try { await saveManualOrder(tree.path, parent, paths); }
