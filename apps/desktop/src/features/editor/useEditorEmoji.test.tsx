@@ -57,4 +57,29 @@ describe("useEditorEmoji", () => {
     expect(unknown.insertContentAt).not.toHaveBeenCalled();
     expect(next.result.current.menu).not.toBeNull();
   });
+
+  it("does not show menu for shortcodes with invalid characters like hyphen or plus", () => {
+    const hyphen = editorFor("hello :thumbs-up");
+    const { result: hyphenResult } = renderHook(() => useEditorEmoji({ editorRef: { current: hyphen.editor } }));
+    act(() => hyphenResult.current.update());
+    expect(hyphenResult.current.menu).toBeNull();
+
+    const plus = editorFor("hello :smile+face");
+    const { result: plusResult } = renderHook(() => useEditorEmoji({ editorRef: { current: plus.editor } }));
+    act(() => plusResult.current.update());
+    expect(plusResult.current.menu).toBeNull();
+
+    const space = editorFor("hello :thumbs up");
+    const { result: spaceResult } = renderHook(() => useEditorEmoji({ editorRef: { current: space.editor } }));
+    act(() => spaceResult.current.update());
+    expect(spaceResult.current.menu).toBeNull();
+  });
+
+  it("shows menu for valid shortcodes with underscores", () => {
+    const valid = editorFor("hello :thumbs_up");
+    const { result } = renderHook(() => useEditorEmoji({ editorRef: { current: valid.editor } }));
+    act(() => result.current.update());
+    expect(result.current.menu?.query).toBe("thumbs_up");
+    expect(result.current.matches).toContain("thumbs_up");
+  });
 });

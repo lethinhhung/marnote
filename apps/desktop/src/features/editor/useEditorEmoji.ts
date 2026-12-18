@@ -12,7 +12,7 @@ export function useEditorEmoji({ editorRef }: { editorRef: RefObject<Editor | nu
     const { $from } = editor.state.selection;
     if (!$from.parent.isTextblock) { setMenu(null); return; }
     const before = $from.parent.textContent.slice(0, $from.parentOffset);
-    const match = before.match(/(?:^|[\s([{]):([\w+-]*)$/);
+    const match = before.match(/(?:^|[\s([{]):(\w*)$/);
     if (match && match[1].length >= 1) {
       const cursor = editor.view.coordsAtPos($from.pos);
       setMenu({ mode: "shortcode", query: match[1], from: $from.pos - match[1].length - 1, to: $from.pos, top: Math.min(cursor.bottom + 6, window.innerHeight - 300), left: Math.max(12, Math.min(cursor.left, window.innerWidth - 230)) });
