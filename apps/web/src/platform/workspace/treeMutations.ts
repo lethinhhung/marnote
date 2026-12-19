@@ -1,6 +1,6 @@
 import type { WorkspaceEntryMetadata } from "../../shared/domain/workspace";
 
-type UpdateEntryMetadataInput = Partial<Pick<WorkspaceEntryMetadata, "tags" | "icon" | "favorite">>;
+export type UpdateEntryMetadataInput = Partial<Pick<WorkspaceEntryMetadata, "tags" | "icon" | "favorite">>;
 
 export type Entry = {
   name: string;

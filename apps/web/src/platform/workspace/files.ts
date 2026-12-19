@@ -7,7 +7,6 @@ import { QuotaExceededError, isQuotaError } from "./quota";
 const DEFAULT_WORKSPACE_ID = "default";
 
 export type ReadResult = { path: string; content: string; modifiedMs: number };
-export type UpdateEntryMetadataInput = Partial<Pick<WorkspaceEntryMetadata, "tags" | "icon" | "favorite">>;
 
 export async function getWorkspaceTree(): Promise<WorkspaceTree | null> {
   const db = await getDB();
