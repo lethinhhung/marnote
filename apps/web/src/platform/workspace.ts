@@ -3,14 +3,14 @@ import { normalizePath } from "./workspace/path";
 import { getDB } from "./workspace/db";
 import { QuotaExceededError, isQuotaError } from "./workspace/quota";
 import { addEntryToTree, updateEntryMetadataInTree } from "./workspace/treeMutations";
-import type { UpdateEntryMetadataInput } from "./workspace/files";
+import type { UpdateEntryMetadataInput } from "./workspace/treeMutations";
 import { getWorkspaceTree, saveWorkspaceTree } from "./workspace/files";
 
 export { QuotaExceededError } from "./workspace/quota";
 export { exportWorkspace, importWorkspace, validateZipEntryPaths } from "./workspace/workspacePortability";
 
 export type { ReadResult, MarkdownDownloadResult } from "./workspace/files";
-export type { UpdateEntryMetadataInput } from "./workspace/files";
+export type { UpdateEntryMetadataInput } from "./workspace/treeMutations";
 export type { TrashItem } from "./workspace/trash";
 
 export {
