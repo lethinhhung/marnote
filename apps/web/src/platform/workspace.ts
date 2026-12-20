@@ -72,40 +72,40 @@ export async function updateEntryMetadata(rootPath: string, path: string, metada
   await saveWorkspaceTree(tree);
 }
 
-export async function saveWorkspaceTags(rootPath: string, tags: Record<string, string>): Promise<void> {
+async function saveMetadataRecord(
+  rootPath: string,
+  store: "tags" | "manualOrder",
+  id: string,
+  value: Record<string, unknown>,
+  message: string,
+  applyToTree: (tree: WorkspaceTree) => void,
+): Promise<void> {
   const db = await getDB();
-  const id = `${rootPath}:tags`;
   try {
-    await db.put("tags", { id, workspaceId: rootPath, tags });
+    await db.put(store, { id, workspaceId: rootPath, ...value } as never);
   } catch (error) {
     if (isQuotaError(error)) {
-      throw new QuotaExceededError("Failed to save tags: storage quota exceeded");
+      throw new QuotaExceededError(`Failed to save ${message}: storage quota exceeded`);
     }
     throw error;
   }
   const tree = await getWorkspaceTree();
   if (tree) {
-    tree.tags = tags;
+    applyToTree(tree);
     await saveWorkspaceTree(tree);
   }
 }
 
+export async function saveWorkspaceTags(rootPath: string, tags: Record<string, string>): Promise<void> {
+  await saveMetadataRecord(rootPath, "tags", `${rootPath}:tags`, { tags }, "tags", tree => {
+    tree.tags = tags;
+  });
+}
+
 export async function saveManualOrder(rootPath: string, parent: string, paths: string[]): Promise<void> {
-  const db = await getDB();
-  const id = `${rootPath}:${parent}`;
-  try {
-    await db.put("manualOrder", { id, workspaceId: rootPath, parent, paths });
-  } catch (error) {
-    if (isQuotaError(error)) {
-      throw new QuotaExceededError("Failed to save manual order: storage quota exceeded");
-    }
-    throw error;
-  }
-  const tree = await getWorkspaceTree();
-  if (tree) {
+  await saveMetadataRecord(rootPath, "manualOrder", `${rootPath}:${parent}`, { parent, paths }, "manual order", tree => {
     tree.manualOrder = { ...tree.manualOrder, [parent]: paths };
-    await saveWorkspaceTree(tree);
-  }
+  });
 }
 
 export async function renameWorkspaceTag(rootPath: string, oldName: string, newName: string, color: string): Promise<void> {
