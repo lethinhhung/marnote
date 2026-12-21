@@ -6,46 +6,12 @@ export * from "./searchQuery.js";
 export * from "./buildSearchChoices.js";
 export * from "./noteStats.js";
 export * from "./editorCoords.js";
-
-/** Parent folder of a workspace-relative path; root-level items have no parent. */
-export function parentPath(path: string): string {
-  return path.split("/").slice(0, -1).join("/");
-}
-
-/** True when path is root or lives beneath root. */
-export function isSameOrDescendant(path: string, root: string): boolean {
-  return path === root || path.startsWith(`${root}/`);
-}
-
-/** Rebase a path from source root to destination root; unchanged when unrelated. */
-export function rebasePath(path: string, source: string, destination: string): string {
-  if (!isSameOrDescendant(path, source)) return path;
-  return `${destination}${path.slice(source.length)}`;
-}
-
-/** Every ancestor folder prefix of a path, from root to immediate parent. Set includeLeaf to also include the path itself. */
-export function ancestorPaths(path: string, includeLeaf = false): string[] {
-  const parts = path.split("/").filter(Boolean);
-  const end = includeLeaf ? parts.length : parts.length - 1;
-  return parts.slice(0, end).map((_, index) => parts.slice(0, index + 1).join("/"));
-}
+export * from "./emoji.js";
+export { parentPath, isSameOrDescendant, rebasePath, ancestorPaths } from "./workspacePaths.js";
 
 export function getWelcomeMessage(): string {
   return "A calm place for your notes, files, and ideas.";
 }
-
-const emojiByShortcode: Record<string, string> = {
-  smile: "😄", grin: "😁", joy: "😂", laugh: "😆", wink: "😉", heart: "❤️",
-  thumbsup: "👍", thumbsdown: "👎", clap: "👏", pray: "🙏", fire: "🔥",
-  star: "⭐", tada: "🎉", rocket: "🚀", eyes: "👀", thinking: "🤔",
-  sob: "😭", cry: "😢", wave: "👋", check: "✅", x: "❌", warning: "⚠️",
-  coffee: "☕", sun: "☀️", moon: "🌙", dog: "🐶", cat: "🐱", pizza: "🍕",
-};
-
-export const emojiShortcodes = Object.keys(emojiByShortcode);
-export const emojiShortcodeMap = emojiByShortcode;
-export const emojiForShortcode = (shortcode: string) => emojiByShortcode[shortcode.toLowerCase()];
-export const matchingEmojiShortcodes = (query: string) => emojiShortcodes.filter(name => name.includes(query.toLowerCase())).slice(0, 8);
 
 export const initialMarkdown = `## Welcome to your note
 
