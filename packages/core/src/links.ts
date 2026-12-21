@@ -12,7 +12,7 @@ export function resolveNoteLink(sourcePath: string, target: string): string | nu
   const relative = parent ? `${parent}/${clean}` : clean;
   const normalized = normalizeWorkspacePath(relative);
   if (!normalized) return null;
-  return /\.md$/i.test(normalized) ? normalized : `${normalized}.md`;
+  return /\.[^/]+$/.test(normalized) ? normalized : `${normalized}.md`;
 }
 
 /** Extract standard local Markdown links, leaving external URLs out. */
