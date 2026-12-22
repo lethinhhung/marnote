@@ -1,8 +1,4 @@
-import { promises as fs } from "fs";
-import type { Dirent } from "fs";
-import { resolve } from "path";
-import { isMarkdownFile, ResolvedWorkspace } from "./workspace.js";
-import { isHiddenWorkspaceEntry } from "./workspaceEntries.js";
+import { collectWorkspaceEntries, type ResolvedWorkspace, type WorkspaceEntry } from "./workspace.js";
 
 export interface ListedEntry {
   name: string;
@@ -18,6 +14,20 @@ export interface WorkspacePage {
 
 const MAX_PAGE_SIZE = 500;
 
+function flattenWorkspaceEntries(entries: WorkspaceEntry[]): ListedEntry[] {
+  const result: ListedEntry[] = [];
+
+  function walk(items: WorkspaceEntry[]): void {
+    for (const item of items) {
+      result.push({ name: item.name, path: item.path, kind: item.kind });
+      if (item.children) walk(item.children);
+    }
+  }
+
+  walk(entries);
+  return result;
+}
+
 export async function listWorkspace(
   workspace: ResolvedWorkspace,
   offset = 0,
@@ -25,41 +35,11 @@ export async function listWorkspace(
 ): Promise<WorkspacePage> {
   const pageSize = Math.min(Math.max(1, limit), MAX_PAGE_SIZE);
   const start = Math.max(0, offset);
-  const collected: ListedEntry[] = [];
-  let skipped = 0;
-
-  function collect(entry: ListedEntry): void {
-    if (skipped < start) skipped += 1;
-    else if (collected.length <= pageSize) collected.push(entry);
-  }
-
-  async function visit(directory: string, parent = ""): Promise<void> {
-    if (collected.length > pageSize) return;
-    let items: Dirent[];
-    try {
-      items = await fs.readdir(directory, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    items.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
-    for (const item of items) {
-      if (collected.length > pageSize) return;
-      if (item.isSymbolicLink() || isHiddenWorkspaceEntry(item.name)) continue;
-      const path = parent ? `${parent}/${item.name}` : item.name;
-      if (item.isDirectory()) {
-        collect({ name: item.name, path, kind: "directory" });
-        await visit(resolve(directory, item.name), path);
-      } else if (item.isFile() && isMarkdownFile(item.name)) {
-        collect({ name: item.name, path, kind: "file" });
-      }
-    }
-  }
-
-  await visit(workspace.root);
-  const entries = collected.slice(0, pageSize);
+  const all = flattenWorkspaceEntries(await collectWorkspaceEntries(workspace.root, workspace.root));
+  const page = all.slice(start, start + pageSize);
   return {
-    entries,
+    entries: page,
     offset: start,
-    nextOffset: collected.length > pageSize ? start + pageSize : null,
+    nextOffset: start + pageSize < all.length ? start + pageSize : null,
   };
 }
