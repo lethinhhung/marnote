@@ -51,13 +51,6 @@ export function useWorkspaceSidebar(props: Props) {
   const clearTreeFocus = () => { setTreeFocus("none"); props.onTargetChange?.("", "folder"); };
   useEffect(() => { const navigate = (event: Event) => { const path = (event as CustomEvent<string>).detail; if (typeof path === "string") selectFolder(path); }; document.addEventListener("marnote-navigate-folder", navigate); return () => document.removeEventListener("marnote-navigate-folder", navigate); }, []);
   const selectNote = (entry: Entry) => { setTreeFocus("note"); props.onTargetChange?.(entry.path, "note"); props.onSelect(entry); };
-  const menuEntry = (entries: Entry[], path: string): Entry | undefined => {
-    for (const entry of entries) {
-      if (entry.path === path) return entry;
-      const child = entry.children && menuEntry(entry.children, path);
-      if (child) return child;
-    }
-  };
   const updateMenuMetadata = (metadata: UpdateEntryMetadataInput) => {
     if (!folderMenu || !props.onUpdateMetadata) return;
     props.onUpdateMetadata(folderMenu.path, metadata);
@@ -105,5 +98,5 @@ export function useWorkspaceSidebar(props: Props) {
   const hidden = props.collapsed && !props.peekOpen;
   useEffect(() => { sidebarRef.current?.toggleAttribute("inert", hidden); }, [hidden]);
   useEffect(() => { if (hidden) { setTrashOpen(false); setMovePath(""); } }, [hidden]);
-  return { sidebarRef, browseError, edit, selectedFolder, folderMenu, movePath, trashOpen, treeFocus, hideFoldersWithoutNotes, sort, hidden, setEdit, setSelectedFolder, setTreeFocus, setFolderMenu, setMovePath, setTrashOpen, setHideFoldersWithoutNotes, setSort, selectFolder, clearTreeFocus, selectNote, menuEntry, updateMenuMetadata, folderFocused, actionPath, actionLabel, noteParent, browse, beginCreate, beginCreateNote, beginRename, saveEdit };
+  return { sidebarRef, browseError, edit, selectedFolder, folderMenu, movePath, trashOpen, treeFocus, hideFoldersWithoutNotes, sort, hidden, setEdit, setSelectedFolder, setTreeFocus, setFolderMenu, setMovePath, setTrashOpen, setHideFoldersWithoutNotes, setSort, selectFolder, clearTreeFocus, selectNote, updateMenuMetadata, folderFocused, actionPath, actionLabel, noteParent, browse, beginCreate, beginCreateNote, beginRename, saveEdit };
 }
