@@ -13,4 +13,13 @@ describe("emoji shortcodes", () => {
     expect(matchingEmojiShortcodes("")).toHaveLength(8);
     expect(matchingEmojiShortcodes("missing")).toEqual([]);
   });
+
+  describe("result ordering", () => {
+    it("ranks shortcodes that start with the query before those that only contain it", () => {
+      const result = matchingEmojiShortcodes("hearts");
+      expect(result[0]).toBe("hearts");
+      expect(result).toContain("smiling_face_with_hearts");
+      expect(result.indexOf("hearts")).toBeLessThan(result.indexOf("smiling_face_with_hearts"));
+    });
+  });
 });
