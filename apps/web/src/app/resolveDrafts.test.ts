@@ -77,11 +77,11 @@ describe("resolveDrafts", () => {
     expect(setDraft).toHaveBeenCalledWith("original content");
   });
 
-  it("discards a draft with no original without restoring it", async () => {
+  it("discards a draft with no original by clearing the draft value", async () => {
     const args = buildArgs({ actions: { "notes/a.md": "discard" }, originals: {} });
     const result = await resolveDrafts(args);
     expect(result).toBe(true);
-    expect(args.drafts["notes/a.md"]).toBe("draft content");
+    expect(args.drafts["notes/a.md"]).toBeUndefined();
     expect(args.dirty.has("notes/a.md")).toBe(false);
     expect(setDraft).not.toHaveBeenCalled();
   });
