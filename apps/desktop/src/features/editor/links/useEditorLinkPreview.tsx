@@ -6,13 +6,14 @@ import type { Editor } from "@tiptap/react";
 import type { Entry } from "../../../shared/domain/workspace";
 import { isExternalUrl, normalizeLinkUrl } from "./linkUrl";
 import { findWorkspaceLink, resolveWorkspaceLink } from "./workspaceLinks";
+import { useCopyToClipboard } from "../../../shared/ui/useCopyToClipboard";
 
 type Preview = { href: string; text: string; top: number; left: number; from: number; to: number };
 type Props = { editor: Editor | null; entries: Entry[]; path: string; goTo: (href: string) => void };
 
 export function useEditorLinkPreview({ editor, entries, path, goTo }: Props) {
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
   const closeTimer = useRef<number | undefined>();
   const keepOpen = () => window.clearTimeout(closeTimer.current);
   const closeSoon = () => { keepOpen(); closeTimer.current = window.setTimeout(() => setPreview(null), 500); };
@@ -41,7 +42,7 @@ export function useEditorLinkPreview({ editor, entries, path, goTo }: Props) {
   const missingPath = preview && resolveWorkspaceLink(path, preview.href)?.path;
   const label = target ? `${target.kind === "directory" ? "Folder" : "Note"} · ${target.path}` : missing ? `Unavailable · ${missingPath ?? preview?.href}` : preview?.href;
   const copyLabel = workspaceTarget ? "Copy workspace link" : "Copy address";
-  const copyLink = async () => { if (!preview) return; await navigator.clipboard.writeText(preview.href); setCopied(true); window.setTimeout(() => setCopied(false), 1400); };
+  const copyLink = async () => { if (!preview) return; await copy(preview.href); };
   const editLink = () => { if (preview) document.dispatchEvent(new CustomEvent("marnote-edit-link", { detail: { ...preview, text: preview.text } })); };
   const unlink = () => { if (!editor || !preview || preview.to <= preview.from) return; editor.chain().focus().setTextSelection({ from: preview.from, to: preview.to }).unsetLink().run(); setPreview(null); };
   const go = () => { if (preview && !missing) goTo(preview.href); };
