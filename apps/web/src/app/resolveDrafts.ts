@@ -9,7 +9,7 @@ export async function resolveDrafts(args: Args): Promise<boolean> {
     if (args.actions[path] === "save") {
       const content = args.drafts[path];
       const original = args.originals[path];
-      if (content === undefined || original === undefined || !await args.save(path, content, original)) {
+      if (content === undefined || !await args.save(path, content, original)) {
         if (args.treePath) persistTabs(args.treePath, args.tabs, args.active, args.drafts, args.originals, args.dirty, args.recent);
         return false;
       }

@@ -75,4 +75,34 @@ describe("autosave for restored draft without original when switching to automat
 
     expect(save).toHaveBeenCalledWith("First.md", "restored draft content", "original saved content");
   });
+
+  it("saves a restored draft without an original before navigation in automatic mode", async () => {
+    const savedData = {
+      tabs: ["First.md"],
+      recent: ["First.md"],
+      active: "First.md",
+      drafts: { "First.md": "restored draft content" },
+      originals: {},
+      dirty: ["First.md"],
+    };
+    localStorage.setItem("marnote-tabs:/", JSON.stringify(savedData));
+
+    const save = vi.fn().mockResolvedValue(true);
+    const select = vi.fn();
+
+    const { result } = renderHook(
+      ({ manual }) => useNoteTabs({
+        tree, note: { path: "First.md", content: "original saved content" },
+        save, select, clear: vi.fn(), manual, askUnsaved: vi.fn(),
+      }),
+      { initialProps: { manual: false } }
+    );
+
+    const saved = await act(async () => {
+      return result.current.saveCurrent();
+    });
+
+    expect(saved).toBe(true);
+    expect(save).toHaveBeenCalledWith("First.md", "restored draft content", "original saved content");
+  });
 });
