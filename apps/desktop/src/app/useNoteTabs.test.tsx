@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkspaceTree } from "../shared/domain/workspace";
 import { useNoteTabs } from "./useNoteTabs";
+import { storageKey } from "./noteTabStorage";
 
 const tree: WorkspaceTree = {
   name: "Notes", path: "/notes", entries: [
@@ -9,8 +10,15 @@ const tree: WorkspaceTree = {
     { name: "Folder", path: "Folder", kind: "directory", children: [
       { name: "Second.md", path: "Folder/Second.md", kind: "file" },
     ] },
+    { name: "Third.md", path: "Third.md", kind: "file" },
   ],
 };
+
+function setupTabs(tabs: string[], active: string) {
+  localStorage.setItem(storageKey(tree.path), JSON.stringify({
+    tabs, recent: tabs, active, drafts: {}, originals: {}, dirty: []
+  }));
+}
 
 describe("useNoteTabs", () => {
   beforeEach(() => localStorage.clear());
@@ -38,5 +46,27 @@ describe("useNoteTabs", () => {
     act(() => result.current.updateDraft("edited"));
     await act(async () => { await result.current.selectTab("Folder/Second.md"); });
     expect(select).not.toHaveBeenCalled();
+  });
+
+  it("reorders tabs correctly when dragging a tab forward", () => {
+    setupTabs(["First.md", "Folder/Second.md", "Third.md"], "First.md");
+    const select = vi.fn();
+    const { result } = renderHook(() => useNoteTabs({
+      tree, note: { path: "First.md", content: "original" },
+      save: vi.fn(), select, clear: vi.fn(), manual: false, askUnsaved: vi.fn(),
+    }));
+    act(() => result.current.reorder("First.md", "Third.md"));
+    expect(result.current.tabs).toEqual(["Folder/Second.md", "Third.md", "First.md"]);
+  });
+
+  it("reorders tabs correctly when dragging a tab backward", () => {
+    setupTabs(["First.md", "Folder/Second.md", "Third.md"], "Third.md");
+    const select = vi.fn();
+    const { result } = renderHook(() => useNoteTabs({
+      tree, note: { path: "Third.md", content: "original" },
+      save: vi.fn(), select, clear: vi.fn(), manual: false, askUnsaved: vi.fn(),
+    }));
+    act(() => result.current.reorder("Third.md", "First.md"));
+    expect(result.current.tabs).toEqual(["Third.md", "First.md", "Folder/Second.md"]);
   });
 });

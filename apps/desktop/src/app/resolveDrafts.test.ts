@@ -115,6 +115,21 @@ describe("resolveDrafts", () => {
     expect(args.setDraft).not.toHaveBeenCalled();
   });
 
+  it("clears draft value when discarding without original", async () => {
+    const args = createArgs({
+      paths: ["note1.md"],
+      actions: { "note1.md": "discard" },
+      originals: {},
+      drafts: { "note1.md": "draft content 1" },
+    });
+
+    const result = await resolveDrafts(args);
+
+    expect(result).toBe(true);
+    expect(args.drafts["note1.md"]).toBeUndefined();
+    expect(args.dirty.has("note1.md")).toBe(false);
+  });
+
   it("cleans dirty set on save", async () => {
     const args = createArgs({
       paths: ["note1.md", "note2.md"],
