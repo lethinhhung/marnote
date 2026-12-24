@@ -56,7 +56,8 @@ export function flattenEntries(entries: Entry[] = []): Entry[] {
 
 /** Return a unique sibling path for a new entry, appending a numeric suffix on case-insensitive conflicts. */
 export function uniqueCreatePath(entries: Entry[], path: string): string {
-  const parent = path.split("/").slice(0, -1).join("/").toLowerCase();
+  const parentParts = path.split("/").slice(0, -1);
+  const parent = parentParts.join("/").toLowerCase();
   const name = path.split("/").pop() || path;
   const extensionMatch = name.match(/\.md$/i);
   const extension = extensionMatch ? extensionMatch[0] : "";
@@ -84,7 +85,7 @@ export function uniqueCreatePath(entries: Entry[], path: string): string {
   ) {
     suffix++;
   }
-  return [...parent.split("/"), `${stem}-${suffix}${extension}`].filter(Boolean).join("/");
+  return [...parentParts, `${stem}-${suffix}${extension}`].filter(Boolean).join("/");
 }
 
 export { buildWorkspaceTree } from "./workspaceTree.js";
