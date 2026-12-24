@@ -7,7 +7,6 @@ export * from "./buildSearchChoices.js";
 export * from "./noteStats.js";
 export * from "./editorCoords.js";
 export * from "./emoji.js";
-export { parentPath, isSameOrDescendant, rebasePath, ancestorPaths } from "./workspacePaths.js";
 
 export function getWelcomeMessage(): string {
   return "A calm place for your notes, files, and ideas.";
