@@ -88,7 +88,7 @@ export function uniqueCreatePath(entries: Entry[], path: string): string {
 }
 
 export { buildWorkspaceTree } from "./workspaceTree.js";
-export { normalizeWorkspacePath, isDocumentationPath } from "./workspacePaths.js";
+export { normalizeWorkspacePath, isDocumentationPath, parentPath, isSameOrDescendant, rebasePath, ancestorPaths } from "./workspacePaths.js";
 
 export { saveWorkspace, updateEntryEmptiness, updateSavedEntry } from "./workspaceMutations.js";
 export type { SaveResult, WriteWorkspaceFile } from "./workspaceMutations.js";
