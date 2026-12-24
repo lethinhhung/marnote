@@ -82,6 +82,15 @@ describe("uniqueCreatePath", () => {
     expect(uniqueCreatePath([folder("notes")], "Notes.md")).toBe("Notes-1.md");
     expect(uniqueCreatePath([file("Notes.md")], "notes")).toBe("notes-1");
   });
+
+  it("preserves the parent folder casing when adding a suffix", () => {
+    expect(
+      uniqueCreatePath([file("Notes/existing.md"), file("Notes/new.md")], "Notes/new.md"),
+    ).toBe("Notes/new-1.md");
+    expect(
+      uniqueCreatePath([file("Projects/Alpha/brief.md")], "Projects/Alpha/brief.md"),
+    ).toBe("Projects/Alpha/brief-1.md");
+  });
 });
 
 describe("uniqueCreatePath folder paths", () => {
