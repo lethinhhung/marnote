@@ -35,13 +35,16 @@ export async function readNote(root: string, relativePath: string): Promise<Read
 
   const handle = await fs.open(canonicalPath, "r");
   try {
-    const buffer = Buffer.alloc(MAX_NOTE_BYTES + 1);
+    const marker = "\n\n[Note truncated at 64 KiB]";
+    const markerBytes = Buffer.byteLength(marker);
+    const maxContentBytes = MAX_NOTE_BYTES - markerBytes;
+    const buffer = Buffer.alloc(maxContentBytes + 1);
     const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
-    const truncated = bytesRead > MAX_NOTE_BYTES;
-    const content = buffer.subarray(0, Math.min(bytesRead, MAX_NOTE_BYTES)).toString("utf-8");
+    const truncated = bytesRead > maxContentBytes;
+    const content = buffer.subarray(0, Math.min(bytesRead, maxContentBytes)).toString("utf-8");
     return {
       path: relativePath,
-      content: truncated ? `${content}\n\n[Note truncated at 64 KiB]` : content,
+      content: truncated ? `${content}${marker}` : content,
     };
   } finally {
     await handle.close();
