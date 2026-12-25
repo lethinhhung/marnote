@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { excerptQueryFor } from "./search.js";
+import { excerptQueryFor } from "./searchUtils.js";
 
 describe("excerptQueryFor", () => {
   it("returns the text query when one is set, regardless of source", () => {
