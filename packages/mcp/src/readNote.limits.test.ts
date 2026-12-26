@@ -10,7 +10,7 @@ describe("readNote output limit", () => {
     try {
       await fs.writeFile(join(root, "large.md"), "x".repeat(70 * 1024));
       const result = await readNote(root, "large.md");
-      expect(Buffer.byteLength(result.content)).toBeLessThan(65 * 1024);
+      expect(Buffer.byteLength(result.content)).toBeLessThanOrEqual(64 * 1024);
       expect(result.content).toContain("[Note truncated at 64 KiB]");
     } finally {
       await cleanupTempDir(root);
