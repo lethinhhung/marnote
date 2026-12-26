@@ -10,9 +10,8 @@ export interface ServerConfig {
   workspacePath: string;
 }
 
-let resolvedWorkspace: ResolvedWorkspace | null = null;
-
 export async function initializeServer(config: ServerConfig): Promise<McpServer> {
+  let resolvedWorkspace: ResolvedWorkspace;
   try {
     resolvedWorkspace = await resolveWorkspace({ path: config.workspacePath });
   } catch (error) {
@@ -40,9 +39,6 @@ export async function initializeServer(config: ServerConfig): Promise<McpServer>
       },
     },
     async ({ offset, limit }) => {
-      if (!resolvedWorkspace) {
-        throw new Error("Workspace not initialized");
-      }
       const page = await listWorkspace(resolvedWorkspace, offset, limit);
       return { content: [{ type: "text", text: JSON.stringify(page, null, 2) }] };
     }
@@ -58,9 +54,6 @@ export async function initializeServer(config: ServerConfig): Promise<McpServer>
       },
     },
     async ({ path }) => {
-      if (!resolvedWorkspace) {
-        throw new Error("Workspace not initialized");
-      }
       const result = await readNote(resolvedWorkspace.root, path);
       return {
         content: [{ type: "text", text: result.content }],
@@ -79,9 +72,6 @@ export async function initializeServer(config: ServerConfig): Promise<McpServer>
       },
     },
     async ({ query, limit }) => {
-      if (!resolvedWorkspace) {
-        throw new Error("Workspace not initialized");
-      }
       const result = await searchNotes(resolvedWorkspace, query, limit);
       return {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],

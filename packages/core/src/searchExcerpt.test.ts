@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { excerptQueryFor } from "./search.js";
+import { excerptQueryFor } from "./searchUtils.js";
 
 describe("excerptQueryFor", () => {
   it("returns the text query when one is set, regardless of source", () => {
@@ -13,8 +13,16 @@ describe("excerptQueryFor", () => {
     expect(excerptQueryFor({ text: "", tag: "work", folder: "", type: "" }, "Tag")).toBe("work");
   });
 
+  it("returns tag and text combined when source is Tag with both set", () => {
+    expect(excerptQueryFor({ text: "meeting", tag: "work", folder: "", type: "" }, "Tag")).toBe("work meeting");
+  });
+
   it("returns the folder when source is Folder and no text query is set", () => {
     expect(excerptQueryFor({ text: "", tag: "", folder: "work", type: "" }, "Folder")).toBe("work");
+  });
+
+  it("returns folder and text combined when source is Folder with both set", () => {
+    expect(excerptQueryFor({ text: "planning", tag: "", folder: "projects", type: "" }, "Folder")).toBe("projects planning");
   });
 
   it("returns an empty string when source is Tag but no tag filter is set", () => {

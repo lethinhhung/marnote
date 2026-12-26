@@ -1,5 +1,15 @@
+import type { SearchFilter } from "./searchQuery.js";
+
 export function normalize(text: string): string {
   return text.toLocaleLowerCase();
+}
+
+/** Build the query string used to highlight the matched excerpt for a search result source. */
+export function excerptQueryFor(filter: SearchFilter, source: string | undefined): string {
+  if (source === "Tag" && filter.tag) return `${filter.tag} ${filter.text}`.trim();
+  if (source === "Folder" && filter.folder) return `${filter.folder} ${filter.text}`.trim();
+  if (filter.text) return filter.text;
+  return "";
 }
 
 function buildLowerToOriginalMap(sourceText: string): number[] {

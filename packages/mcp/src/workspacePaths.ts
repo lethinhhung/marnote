@@ -12,8 +12,11 @@ export function validateWorkspaceRelativePath(root: string, relativePath: string
 
   const normalized = relativePath.replace(/\\/g, "/");
   for (const part of normalized.split("/")) {
-    if (part === "" || part === "." || part === "..") {
-      throw new WorkspaceError("Path must not contain empty segments, '.', or '..'");
+    if (part === "") {
+      throw new WorkspaceError("Path must not contain empty segments");
+    }
+    if (part.startsWith(".")) {
+      throw new WorkspaceError("Path must not contain dot-prefixed segments");
     }
   }
 

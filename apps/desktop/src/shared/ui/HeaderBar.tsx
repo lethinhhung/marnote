@@ -5,11 +5,12 @@ import type { Entry, WorkspaceTree } from "../domain/workspace";
 import { SearchPalette } from "./SearchPalette";
 import type { CopyNoteValue, SearchTargetAction } from "./searchActions";
 import { LinkedMentionsToggle } from "./LinkedMentionsToggle";
+import { useCopyToClipboard } from "./useCopyToClipboard";
 import "./header-bar.css";
 
 type Props = { tree: WorkspaceTree | null; path: string; content: string; theme: string; source: boolean; explorerCollapsed: boolean; toggleTheme: () => void; onToggleExplorer: () => void; onToggleSource: () => void; onSelect: (entry: Entry) => void; onCreate: (title: string) => void; onCapture: () => void; onCopy: (value: CopyNoteValue) => void; onQuickAction: (entry: Entry, action: SearchTargetAction, content?: string) => boolean | void };
 export function HeaderBar({ tree, path, content, theme, source, explorerCollapsed, toggleTheme, onToggleExplorer, onToggleSource, onSelect, onCreate, onCapture, onCopy, onQuickAction }: Props) {
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
   const [searchOpen, setSearchOpen] = useState(false);
   const searchReturnFocus = useRef<HTMLElement | null>(null);
   const [pathOverflow, setPathOverflow] = useState(false);
@@ -48,10 +49,7 @@ export function HeaderBar({ tree, path, content, theme, source, explorerCollapse
     window.addEventListener("keydown", escape);
     return () => { document.removeEventListener("pointerdown", outside); window.removeEventListener("keydown", escape); };
   }, [pathMenuOpen]);
-  const copyMarkdown = async () => {
-    try { await navigator.clipboard.writeText(content); setCopied(true); window.setTimeout(() => setCopied(false), 1400); }
-    catch { setCopied(false); }
-  };
+  const copyMarkdown = async () => { await copy(content); };
   const dragWindow = (event: PointerEvent<HTMLElement>) => {
     if (event.button !== 0 || (event.currentTarget.classList.contains("mac-titlebar") && event.clientX < 88) || (event.target as HTMLElement).closest(".global-search, button, .header-path-menu")) return;
     startWindowDrag();

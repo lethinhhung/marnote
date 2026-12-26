@@ -16,7 +16,11 @@ export async function resolveDrafts(args: Args): Promise<boolean> {
       if (args.originals[path] === original) args.originals[path] = content;
       if (args.drafts[path] === content) args.dirty.delete(path);
     } else {
-      if (args.originals[path] !== undefined) args.drafts[path] = args.originals[path];
+      if (args.originals[path] !== undefined) {
+        args.drafts[path] = args.originals[path];
+      } else {
+        delete args.drafts[path];
+      }
       args.dirty.delete(path);
       if (path === args.active && args.originals[path] !== undefined) args.setDraft(args.originals[path]);
     }

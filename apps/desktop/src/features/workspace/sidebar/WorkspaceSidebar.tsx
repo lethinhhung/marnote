@@ -8,6 +8,7 @@ import { TrashDialog, WorkspaceMcpSetup } from "./WorkspaceSidebarDialogs";
 import type { ExplorerSort } from "../sortEntries";
 import "../../../shared/theme/sidebar-reference.css";
 import { useWorkspaceSidebar, type Props } from "./useWorkspaceSidebar";
+import { findEntry } from "../../../app/noteTabStorage";
 
 export function WorkspaceSidebar(props: Props) {
   const { tree } = props;
@@ -16,7 +17,7 @@ export function WorkspaceSidebar(props: Props) {
     treeFocus, hideFoldersWithoutNotes, sort, hidden,
     setEdit, setSelectedFolder, setTreeFocus, setFolderMenu, setMovePath, setTrashOpen,
     setHideFoldersWithoutNotes, setSort,
-    selectFolder, clearTreeFocus, selectNote, menuEntry, updateMenuMetadata,
+    selectFolder, clearTreeFocus, selectNote, updateMenuMetadata,
     folderFocused, actionPath, actionLabel,
     browse, beginCreate, beginCreateNote, beginRename, saveEdit,
   } = useWorkspaceSidebar(props);
@@ -34,10 +35,10 @@ export function WorkspaceSidebar(props: Props) {
       <FileTree entries={tree.entries} manualOrder={tree.manualOrder ?? {}} sort={sort} tagColors={tree.tags} selected={props.selected} selectedFolder={selectedFolder} focus={treeFocus} hideFoldersWithoutNotes={hideFoldersWithoutNotes} edit={edit} onEditSubmit={saveEdit} onEditCancel={() => setEdit(null)} onOpen={selectNote} onFolderSelect={selectFolder} onClearFocus={clearTreeFocus} onEntryContext={(path, kind, x, y) => { if (kind === "folder") selectFolder(path); if (kind === "note") { setTreeFocus("note"); props.onTargetChange?.(path, "note"); } setFolderMenu({ path, kind, x: Math.max(8, Math.min(x, window.innerWidth - 200)), y: Math.max(8, Math.min(y, window.innerHeight - 180)) }); }} onMove={props.onMove} onReorder={props.onReorder} />
       {folderMenu && <div className="folder-context-menu" role="menu" style={{ left: folderMenu.x, top: folderMenu.y }} onPointerDown={event => event.stopPropagation()}>
         {folderMenu.kind !== "root" && props.onUpdateMetadata && <>
-          <button role="menuitem" onClick={() => { const entry = menuEntry(tree?.entries ?? [], folderMenu.path); const value = window.prompt("Tags (comma separated)", entry?.metadata?.tags?.join(", ") ?? ""); if (value !== null) updateMenuMetadata({ tags: value.split(",").map(tag => tag.trim()).filter(Boolean) }); }}><Tag size={14} />Assign tags</button>
-          {(menuEntry(tree?.entries ?? [], folderMenu.path)?.metadata?.tags ?? []).map(tag => <button key={tag} role="menuitem" onClick={() => { setFolderMenu(null); requestTagEdit(tag); }}><Pencil size={14} />Edit #{tag}</button>)}
-          <span className="folder-emoji-action" onClick={event => { if ((event.target as HTMLElement).closest(".emoji-picker")) return; (event.currentTarget.querySelector(".emoji-picker > button") as HTMLButtonElement | null)?.click(); }}><EmojiPicker value={menuEntry(tree?.entries ?? [], folderMenu.path)?.metadata?.icon} label={`Choose ${folderMenu.kind} emoji`} fallback={folderMenu.kind === "folder" ? <Folder size={14} /> : menuEntry(tree?.entries ?? [], folderMenu.path)?.isEmpty ? <File size={14} /> : <FileText size={14} />} onChange={icon => updateMenuMetadata({ icon })} />Choose emoji icon</span>
-          <button role="menuitem" onClick={() => { const entry = menuEntry(tree?.entries ?? [], folderMenu.path); updateMenuMetadata({ favorite: !entry?.metadata?.favorite }); }}><Star size={14} />{menuEntry(tree?.entries ?? [], folderMenu.path)?.metadata?.favorite ? "Remove favorite" : "Add favorite"}</button>
+          <button role="menuitem" onClick={() => { const entry = findEntry(tree?.entries ?? [], folderMenu.path); const value = window.prompt("Tags (comma separated)", entry?.metadata?.tags?.join(", ") ?? ""); if (value !== null) updateMenuMetadata({ tags: value.split(",").map(tag => tag.trim()).filter(Boolean) }); }}><Tag size={14} />Assign tags</button>
+          {(findEntry(tree?.entries ?? [], folderMenu.path)?.metadata?.tags ?? []).map(tag => <button key={tag} role="menuitem" onClick={() => { setFolderMenu(null); requestTagEdit(tag); }}><Pencil size={14} />Edit #{tag}</button>)}
+          <span className="folder-emoji-action" onClick={event => { if ((event.target as HTMLElement).closest(".emoji-picker")) return; (event.currentTarget.querySelector(".emoji-picker > button") as HTMLButtonElement | null)?.click(); }}><EmojiPicker value={findEntry(tree?.entries ?? [], folderMenu.path)?.metadata?.icon} label={`Choose ${folderMenu.kind} emoji`} fallback={folderMenu.kind === "folder" ? <Folder size={14} /> : findEntry(tree?.entries ?? [], folderMenu.path)?.isEmpty ? <File size={14} /> : <FileText size={14} />} onChange={icon => updateMenuMetadata({ icon })} />Choose emoji icon</span>
+          <button role="menuitem" onClick={() => { const entry = findEntry(tree?.entries ?? [], folderMenu.path); updateMenuMetadata({ favorite: !entry?.metadata?.favorite }); }}><Star size={14} />{findEntry(tree?.entries ?? [], folderMenu.path)?.metadata?.favorite ? "Remove favorite" : "Add favorite"}</button>
         </>}
         {folderMenu.kind !== "note" && <><button role="menuitem" onClick={() => { setSelectedFolder(folderMenu.path); setTreeFocus(folderMenu.path ? "folder" : "note"); beginCreate("note", folderMenu.path); setFolderMenu(null); }}><FilePlus size={15} />New note{folderMenu.path ? " here" : ""}</button>
         <button role="menuitem" onClick={() => { setSelectedFolder(folderMenu.path); setTreeFocus(folderMenu.path ? "folder" : "note"); beginCreate("folder", folderMenu.path); setFolderMenu(null); }}><FolderPlus size={15} />{folderMenu.path ? "New subfolder" : "New folder"}</button></>}
@@ -47,7 +48,7 @@ export function WorkspaceSidebar(props: Props) {
         {folderMenu.kind !== "root" && <button role="menuitem" className="danger" onClick={() => { const path = folderMenu.path; const kind = folderMenu.kind; setFolderMenu(null); const item = kind === "folder" ? "folder and all its contents" : "note"; if (window.confirm(`Move this ${item} to the workspace trash?`)) { props.onDelete(path); if (kind === "folder" && (selectedFolder === path || selectedFolder.startsWith(`${path}/`))) { setSelectedFolder(""); setTreeFocus("note"); } } }}><Trash2 size={14} />Move to trash</button>}
       </div>}</section>}
     {!tree && <p className="sidebar-empty">Your notes and folders will appear here.</p>}
-    {movePath && tree && <MoveEntryDialog entries={tree.entries} path={movePath} folder={menuEntry(tree.entries, movePath)?.kind === "directory"} onMove={props.onMove} onClose={() => setMovePath("")} />}
+    {movePath && tree && <MoveEntryDialog entries={tree.entries} path={movePath} folder={findEntry(tree.entries, movePath)?.kind === "directory"} onMove={props.onMove} onClose={() => setMovePath("")} />}
     {trashOpen && <TrashDialog items={props.trash} load={props.onListTrash} restore={props.onRestoreTrash} empty={props.onEmptyTrash} close={() => setTrashOpen(false)} />}
     </div>
   </aside>;

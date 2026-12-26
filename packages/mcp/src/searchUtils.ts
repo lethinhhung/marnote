@@ -1,5 +1,5 @@
 import { WorkspaceEntry, isMarkdownFile } from "./workspace.js";
-import { normalize, parseQuery } from "./searchQuery.js";
+import { parseQuery } from "./searchQuery.js";
 
 export function collectMarkdownEntries(
   entries: WorkspaceEntry[],
@@ -32,18 +32,29 @@ export function getEntryContent(
 }
 
 export function makeExcerpt(content: string, query: string): string {
-  const body = normalize(content);
   const words = parseQuery(query);
   if (words.length === 0) {
     const trimmed = content.replace(/\s+/g, " ").trim();
     return trimmed.slice(0, 140) + (trimmed.length > 140 ? "…" : "");
   }
-  const matches = words.map(word => ({ word, index: body.indexOf(word) })).filter(m => m.index >= 0);
+
+  const matches: { word: string; index: number; length: number }[] = [];
+  for (const word of words) {
+    const escapedWord = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(escapedWord, "gi");
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(content)) !== null) {
+      matches.push({ word, index: match.index, length: match[0].length });
+      if (match[0].length === 0) break;
+    }
+  }
+
   if (matches.length === 0) return "";
+
   matches.sort((a, b) => a.index - b.index);
   const first = matches[0];
   const last = matches[matches.length - 1];
   const start = Math.max(0, first.index - 55);
-  const end = Math.min(content.length, last.index + last.word.length + 85);
+  const end = Math.min(content.length, last.index + last.length + 85);
   return `${start ? "…" : ""}${content.slice(start, end).replace(/\s+/g, " ").trim()}${end < content.length ? "…" : ""}`;
 }

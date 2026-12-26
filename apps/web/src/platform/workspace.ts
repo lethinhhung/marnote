@@ -1,16 +1,15 @@
 import type { WorkspaceTree } from "../shared/domain/workspace";
 import { normalizePath } from "./workspace/path";
-import { getDB } from "./workspace/db";
-import { QuotaExceededError, isQuotaError } from "./workspace/quota";
-import { addEntryToTree, updateEntryMetadataInTree } from "./workspace/treeMutations";
-import type { UpdateEntryMetadataInput } from "./workspace/files";
 import { getWorkspaceTree, saveWorkspaceTree } from "./workspace/files";
+import { addEntryToTree, updateEntryMetadataInTree } from "./workspace/treeMutations";
+import type { UpdateEntryMetadataInput } from "./workspace/treeMutations";
 
 export { QuotaExceededError } from "./workspace/quota";
 export { exportWorkspace, importWorkspace, validateZipEntryPaths } from "./workspace/workspacePortability";
+export { saveWorkspaceTags, saveManualOrder, renameWorkspaceTag } from "./workspace/workspaceMetadata";
 
 export type { ReadResult, MarkdownDownloadResult } from "./workspace/files";
-export type { UpdateEntryMetadataInput } from "./workspace/files";
+export type { UpdateEntryMetadataInput } from "./workspace/treeMutations";
 export type { TrashItem } from "./workspace/trash";
 
 export {
@@ -70,55 +69,6 @@ export async function updateEntryMetadata(rootPath: string, path: string, metada
   const normalizedPath = normalizePath(path);
   tree.entries = updateEntryMetadataInTree(tree.entries, normalizedPath, metadata);
   await saveWorkspaceTree(tree);
-}
-
-export async function saveWorkspaceTags(rootPath: string, tags: Record<string, string>): Promise<void> {
-  const db = await getDB();
-  const id = `${rootPath}:tags`;
-  try {
-    await db.put("tags", { id, workspaceId: rootPath, tags });
-  } catch (error) {
-    if (isQuotaError(error)) {
-      throw new QuotaExceededError("Failed to save tags: storage quota exceeded");
-    }
-    throw error;
-  }
-  const tree = await getWorkspaceTree();
-  if (tree) {
-    tree.tags = tags;
-    await saveWorkspaceTree(tree);
-  }
-}
-
-export async function saveManualOrder(rootPath: string, parent: string, paths: string[]): Promise<void> {
-  const db = await getDB();
-  const id = `${rootPath}:${parent}`;
-  try {
-    await db.put("manualOrder", { id, workspaceId: rootPath, parent, paths });
-  } catch (error) {
-    if (isQuotaError(error)) {
-      throw new QuotaExceededError("Failed to save manual order: storage quota exceeded");
-    }
-    throw error;
-  }
-  const tree = await getWorkspaceTree();
-  if (tree) {
-    tree.manualOrder = { ...tree.manualOrder, [parent]: paths };
-    await saveWorkspaceTree(tree);
-  }
-}
-
-export async function renameWorkspaceTag(rootPath: string, oldName: string, newName: string, color: string): Promise<void> {
-  const tree = await getWorkspaceTree();
-  if (!tree) throw new Error("Workspace not initialized");
-  const tags = { ...(tree.tags ?? {}) };
-  if (tags[oldName]) {
-    delete tags[oldName];
-    tags[newName] = color;
-    tree.tags = tags;
-    await saveWorkspaceTags(tree.path, tags);
-    await saveWorkspaceTree(tree);
-  }
 }
 
 export async function requestPersistentStorage(): Promise<boolean> {

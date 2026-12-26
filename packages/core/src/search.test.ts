@@ -61,6 +61,16 @@ describe("searchWorkspace", () => {
     expect(results.notes[0]?.source).toBe("Content");
   });
 
+  it("attributes Tag source and Tag score when all search words match a note's tags", () => {
+    const taggedEntries: Entry[] = [
+      { name: "note.md", path: "note.md", kind: "file", modifiedMs: 100, metadata: { tags: ["urgent", "work"] } },
+    ];
+    const results = searchWorkspace(taggedEntries, "urgent work");
+    expect(results.notes.map((n) => n.entry.name)).toEqual(["note.md"]);
+    expect(results.notes[0]?.source).toBe("Tag");
+    expect(results.notes[0]?.score).toBe(50);
+  });
+
   it("matches words spread across title, path, tags, and content via the shared searchable text", () => {
     const crossEntries: Entry[] = [
       { name: "Meeting Notes.md", path: "work/2024/Meeting Notes.md", kind: "file", modifiedMs: 100, metadata: { tags: ["urgent"] } },

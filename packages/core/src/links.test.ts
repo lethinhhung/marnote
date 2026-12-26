@@ -70,6 +70,13 @@ describe("resolveNoteLink", () => {
     expect(resolveNoteLink("start.md", "other.Md")).toBe("other.Md");
   });
 
+  it("preserves non-markdown extensions instead of appending .md", () => {
+    expect(resolveNoteLink("start.md", "document.pdf")).toBe("document.pdf");
+    expect(resolveNoteLink("start.md", "image.png")).toBe("image.png");
+    expect(resolveNoteLink("docs/start.md", "../archive.zip")).toBe("archive.zip");
+    expect(resolveNoteLink("start.md", "data.json?q=1")).toBe("data.json");
+  });
+
   it("handles root-level source paths", () => {
     expect(resolveNoteLink("start.md", "other.md")).toBe("other.md");
     expect(resolveNoteLink("start.md", "./other.md")).toBe("other.md");

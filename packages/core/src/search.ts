@@ -1,10 +1,10 @@
 import { flattenEntries, isMarkdown, type Entry } from "./workspace.js";
 import { parseSearchQuery, hasWords, folderMatches, type MatchSource, type SearchFilter } from "./searchQuery.js";
-import { makeExcerpt } from "./searchUtils.js";
+import { excerptQueryFor, makeExcerpt } from "./searchUtils.js";
 
 export type NoteMatch = { entry: Entry; excerpt: string; score: number; source: MatchSource };
 export type SearchResults = { notes: NoteMatch[]; folders: Entry[]; tags: { name: string; count: number }[] };
-export { type MatchSource, type SearchFilter, parseSearchQuery };
+export { type MatchSource, type SearchFilter, parseSearchQuery, excerptQueryFor };
 
 export function searchWorkspace(entries: Entry[] = [], query: string, contents: Record<string, string> = {}): SearchResults {
   const filter = parseSearchQuery(query);
@@ -19,13 +19,6 @@ export function searchWorkspace(entries: Entry[] = [], query: string, contents: 
     .filter(entry => !words.length || hasWords(`${entry.name} ${entry.path}`.toLocaleLowerCase(), words));
   const tags = collectTags(all, filter, words, contents);
   return { notes, folders, tags };
-}
-
-export function excerptQueryFor(filter: SearchFilter, source: string | undefined): string {
-  if (source === "Tag" && filter.tag) return `${filter.tag} ${filter.text}`.trim();
-  if (source === "Folder" && filter.folder) return `${filter.folder} ${filter.text}`.trim();
-  if (filter.text) return filter.text;
-  return "";
 }
 
 function makeNoteMatch(entry: Entry, words: string[], filter: SearchFilter, content: string): NoteMatch | null {
