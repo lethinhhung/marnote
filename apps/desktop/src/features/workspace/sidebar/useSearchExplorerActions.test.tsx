@@ -49,14 +49,15 @@ describe("useSearchExplorerActions", () => {
     }));
   }
 
+  function fireEvent(type: string, detail: { path: string; kind: "file" | "directory" }) {
+    act(() => {
+      document.dispatchEvent(new CustomEvent(type, { detail }));
+    });
+  }
+
   it("handles rename-note event", () => {
     renderHookWithProps();
-
-    act(() => {
-      document.dispatchEvent(new CustomEvent("marnote-search-rename", {
-        detail: { path: "folder/note.md", kind: "file" },
-      }));
-    });
+    fireEvent("marnote-search-rename", { path: "folder/note.md", kind: "file" });
 
     expect(setHideFoldersMock).toHaveBeenCalledWith(false);
     expect(setTreeFocusMock).toHaveBeenCalledWith("note");
@@ -70,12 +71,7 @@ describe("useSearchExplorerActions", () => {
 
   it("handles rename-folder event", () => {
     renderHookWithProps();
-
-    act(() => {
-      document.dispatchEvent(new CustomEvent("marnote-search-rename", {
-        detail: { path: "folder/subfolder", kind: "directory" },
-      }));
-    });
+    fireEvent("marnote-search-rename", { path: "folder/subfolder", kind: "directory" });
 
     expect(setHideFoldersMock).toHaveBeenCalledWith(false);
     expect(setSelectedFolderMock).toHaveBeenCalledWith("folder/subfolder");
@@ -90,12 +86,7 @@ describe("useSearchExplorerActions", () => {
 
   it("handles confirmed remove-note event", () => {
     renderHookWithProps();
-
-    act(() => {
-      document.dispatchEvent(new CustomEvent("marnote-search-remove", {
-        detail: { path: "folder/note.md", kind: "file" },
-      }));
-    });
+    fireEvent("marnote-search-remove", { path: "folder/note.md", kind: "file" });
 
     expect(confirmMock).toHaveBeenCalledWith("Move this note to the workspace trash?");
     expect(onDeleteMock).toHaveBeenCalledWith("folder/note.md");
@@ -106,12 +97,7 @@ describe("useSearchExplorerActions", () => {
 
   it("handles confirmed remove-folder event", () => {
     renderHookWithProps();
-
-    act(() => {
-      document.dispatchEvent(new CustomEvent("marnote-search-remove", {
-        detail: { path: "folder/subfolder", kind: "directory" },
-      }));
-    });
+    fireEvent("marnote-search-remove", { path: "folder/subfolder", kind: "directory" });
 
     expect(confirmMock).toHaveBeenCalledWith("Move this folder and all its contents to the workspace trash?");
     expect(onDeleteMock).toHaveBeenCalledWith("folder/subfolder");
@@ -122,12 +108,7 @@ describe("useSearchExplorerActions", () => {
 
   it("clears focus when selected folder is deleted", () => {
     renderHookWithProps();
-
-    act(() => {
-      document.dispatchEvent(new CustomEvent("marnote-search-remove", {
-        detail: { path: "folder", kind: "directory" },
-      }));
-    });
+    fireEvent("marnote-search-remove", { path: "folder", kind: "directory" });
 
     expect(onDeleteMock).toHaveBeenCalledWith("folder");
     expect(setSelectedFolderMock).toHaveBeenCalledWith("");
@@ -137,12 +118,7 @@ describe("useSearchExplorerActions", () => {
 
   it("clears focus when selected folder is descendant of deleted folder", () => {
     renderHookWithProps({ selectedFolder: "folder/subfolder" });
-
-    act(() => {
-      document.dispatchEvent(new CustomEvent("marnote-search-remove", {
-        detail: { path: "folder", kind: "directory" },
-      }));
-    });
+    fireEvent("marnote-search-remove", { path: "folder", kind: "directory" });
 
     expect(onDeleteMock).toHaveBeenCalledWith("folder");
     expect(setSelectedFolderMock).toHaveBeenCalledWith("");
@@ -152,12 +128,7 @@ describe("useSearchExplorerActions", () => {
 
   it("does not clear focus when unrelated folder is deleted", () => {
     renderHookWithProps();
-
-    act(() => {
-      document.dispatchEvent(new CustomEvent("marnote-search-remove", {
-        detail: { path: "other/folder", kind: "directory" },
-      }));
-    });
+    fireEvent("marnote-search-remove", { path: "other/folder", kind: "directory" });
 
     expect(onDeleteMock).toHaveBeenCalledWith("other/folder");
     expect(setSelectedFolderMock).not.toHaveBeenCalled();
@@ -167,12 +138,7 @@ describe("useSearchExplorerActions", () => {
 
   it("does not call onTargetChange when selected note is inside deleted folder", () => {
     renderHookWithProps({ selected: "folder/subfolder/note.md", selectedFolder: "folder/subfolder" });
-
-    act(() => {
-      document.dispatchEvent(new CustomEvent("marnote-search-remove", {
-        detail: { path: "folder", kind: "directory" },
-      }));
-    });
+    fireEvent("marnote-search-remove", { path: "folder", kind: "directory" });
 
     expect(onDeleteMock).toHaveBeenCalledWith("folder");
     expect(setSelectedFolderMock).toHaveBeenCalledWith("");
@@ -227,12 +193,7 @@ describe("useSearchExplorerActions", () => {
 
   it("ignores rename event without path", () => {
     renderHookWithProps();
-
-    act(() => {
-      document.dispatchEvent(new CustomEvent("marnote-search-rename", {
-        detail: { path: "", kind: "file" },
-      }));
-    });
+    fireEvent("marnote-search-rename", { path: "", kind: "file" });
 
     expect(setEditMock).not.toHaveBeenCalled();
     expect(setHideFoldersMock).not.toHaveBeenCalled();
@@ -240,12 +201,7 @@ describe("useSearchExplorerActions", () => {
 
   it("ignores remove event without path", () => {
     renderHookWithProps();
-
-    act(() => {
-      document.dispatchEvent(new CustomEvent("marnote-search-remove", {
-        detail: { path: "", kind: "file" },
-      }));
-    });
+    fireEvent("marnote-search-remove", { path: "", kind: "file" });
 
     expect(confirmMock).not.toHaveBeenCalled();
     expect(onDeleteMock).not.toHaveBeenCalled();
@@ -280,11 +236,7 @@ describe("useSearchExplorerActions", () => {
       onDelete: onDeleteMock,
     }));
 
-    act(() => {
-      document.dispatchEvent(new CustomEvent("marnote-search-rename", {
-        detail: { path: "folder/note.md", kind: "file" },
-      }));
-    });
+    fireEvent("marnote-search-rename", { path: "folder/note.md", kind: "file" });
 
     expect(setEditMock).toHaveBeenCalledWith({
       kind: "rename-note",
