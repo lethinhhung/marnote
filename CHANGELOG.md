@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.5.9] - 2026-12-25
+
+### Added
+
+- Add desktop MCP setup and improve note navigation with tabs, workspace links, and editor controls.
+- Add safer workspace file operations, including moving and trashing notes and folders.
+
+### Improved
+
+- Improve desktop and web saving, draft recovery, search, emoji handling, and nested workspace workflows.
+- Expand MCP workspace browsing and search behavior.
+
+### Compatibility
+
+- Existing Markdown and web workspaces need no migration. macOS builds are ad hoc signed and may require first-launch approval in Privacy & Security.
+
 Notable user-facing changes are recorded here for each release. Add a dated version section before creating its release tag, using `## [X.Y.Z] - YYYY-MM-DD`.
 
 ## [0.5.8] - 2026-12-17
