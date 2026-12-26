@@ -10,7 +10,7 @@ export function useExternalNoteContent(rootPath: string | undefined, path: strin
   useEffect(() => { setExternal(null); }, [rootPath, path]);
   useEffect(() => {
     if (!rootPath || !path || saved === undefined) return;
-    if (dirty && expected !== saved) setExternal(saved);
+    if (dirty && expected !== undefined && expected !== saved) setExternal(saved);
     let active = true;
     const timer = window.setInterval(() => {
       void readFile(rootPath, path).then(value => {
