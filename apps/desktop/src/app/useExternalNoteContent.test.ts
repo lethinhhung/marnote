@@ -74,6 +74,11 @@ describe("useExternalNoteContent", () => {
     expect(result.current.external).toBe("saved content");
   });
 
+  it("does not flag a conflict for a restored draft without an original", () => {
+    const { result } = render({ dirty: true, expected: undefined, saved: "saved content", draft: "draft content" });
+    expect(result.current.external).toBeNull();
+  });
+
   it("resets external content when the note changes", async () => {
     readFile.mockResolvedValue({ path: "note.md", content: "external edit", modifiedMs: 0 });
     const { result, rerender } = render({ dirty: true });
