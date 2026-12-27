@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { Entry, WorkspaceTree } from "../shared/domain/workspace";
-import { findEntry, notePaths, persistTabs, readSaved } from "./noteTabStorage";
+import { findEntry } from "./noteTabStorage";
 import { resolveDrafts } from "./resolveDrafts";
 import { useAutosave } from "./useAutosave";
 import { useNoteDrafts } from "./useNoteDrafts";
+import { useNoteTabPersistence } from "./useNoteTabPersistence";
 
 type Note = { path: string; content: string } | null;
 type Props = {
@@ -18,7 +19,6 @@ type Props = {
 
 export function useNoteTabs({ tree, note, save, select, clear, manual, askUnsaved }: Props) {
   const [tabs, setTabs] = useState<string[]>([]);
-  const [loadedRoot, setLoadedRoot] = useState("");
   const recent = useRef<string[]>([]);
   const lastActive = useRef("");
   const path = note?.path || "";
@@ -26,40 +26,19 @@ export function useNoteTabs({ tree, note, save, select, clear, manual, askUnsave
   const drafts = useNoteDrafts(rootPath, note);
   const { draft, records } = drafts;
 
-  useEffect(() => {
-    if (!tree) return;
-    const available = new Set(notePaths(tree.entries));
-    const saved = readSaved(tree.path);
-    const valid = saved.tabs.filter(tab => available.has(tab));
-    drafts.restore(tree.path, saved, available);
-    recent.current = (saved.recent ?? []).filter(tab => valid.includes(tab));
-    lastActive.current = saved.active || "";
-    setTabs(valid);
-    setLoadedRoot(tree.path);
-    const active = available.has(saved.active) ? saved.active : recent.current.at(-1) || valid.at(-1);
-    if (active) select(findEntry(tree.entries, active)!);
-  }, [rootPath]);
-
-  useEffect(() => {
-    if (!tree || loadedRoot !== rootPath) return;
-    const available = new Set(notePaths(tree.entries));
-    setTabs(current => {
-      const valid = current.filter(tab => available.has(tab));
-      return valid.length === current.length ? current : valid;
-    });
-  }, [tree, loadedRoot, rootPath]);
-
-  useEffect(() => {
-    if (!path || !rootPath || loadedRoot !== rootPath) return;
-    setTabs(current => current.includes(path) ? current : [...current, path]);
-    recent.current = [...recent.current.filter(item => item !== path), path];
-  }, [rootPath, path, loadedRoot]);
-
-  useEffect(() => {
-    if (!rootPath || loadedRoot !== rootPath) return;
-    if (note && records.values[path] === note.content) records.dirty.delete(path);
-    persistTabs(rootPath, tabs, path || lastActive.current, records.values, records.originals, records.dirty, recent.current);
-  }, [rootPath, loadedRoot, tabs, path, note?.content, drafts.revision]);
+  useNoteTabPersistence({
+    tree,
+    tabs,
+    setTabs,
+    path,
+    noteContent: note?.content,
+    records,
+    revision: drafts.revision,
+    restore: drafts.restore,
+    recent,
+    lastActive,
+    select,
+  });
 
   const writeDraft = async (target: string, value: string, expected: string) => {
     if (!records.dirty.has(target) || records.values[target] !== value) return true;
