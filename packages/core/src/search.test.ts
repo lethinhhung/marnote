@@ -44,6 +44,17 @@ describe("searchWorkspace", () => {
     ]);
   });
 
+  it("omits notes and tags when results are limited to folders", () => {
+    const results = searchWorkspace(entries, "type:folder");
+    expect(results.notes).toHaveLength(0);
+    expect(results.tags).toHaveLength(0);
+  });
+
+  it("omits folders when results are limited to notes", () => {
+    const results = searchWorkspace(entries, "type:note");
+    expect(results.folders).toHaveLength(0);
+  });
+
   it("filters notes by tag:", () => {
     const results = searchWorkspace(entries, "tag:urgent");
     expect(results.notes.map((n) => n.entry.name)).toEqual(["meeting-notes.md"]);
