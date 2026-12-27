@@ -22,6 +22,7 @@ export function useAutosave({
   const saveSequence = useRef(0);
   const timer = useRef<number | null>(null);
   const inFlight = useRef<Promise<boolean> | null>(null);
+  const lastAttemptedDraft = useRef<string | null>(null);
   const [status, setStatus] = useState<"saved" | "saving" | "error">("saved");
   const current = useRef({ path, draft, noteContent, originalContent, save, onStatusChange });
   current.current = { path, draft, noteContent, originalContent, save, onStatusChange };
@@ -32,30 +33,47 @@ export function useAutosave({
     saveSequence.current += 1;
   }, [path]);
 
-  useEffect(() => {
-    if (!enabled || !path || noteContent === undefined) return;
-    if (draft === noteContent || originalContent == null) return;
+  const scheduleSave = useCallback((targetPath: string, targetDraft: string, targetNoteContent: string | undefined, targetOriginalContent: string | null | undefined) => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+    if (!enabled || !targetPath || targetNoteContent === undefined) return;
+    if (targetDraft === targetNoteContent || targetOriginalContent == null) return;
     if (inFlight.current) return;
 
     const sequence = ++saveSequence.current;
+    const originalForSave = targetOriginalContent;
     const scheduled = window.setTimeout(() => {
       timer.current = null;
       if (inFlight.current) return;
       setStatus("saving");
       current.current.onStatusChange?.("saving");
-      const request = current.current.save(path, draft, originalContent);
+      lastAttemptedDraft.current = targetDraft;
+      const request = current.current.save(targetPath, targetDraft, originalForSave);
       inFlight.current = request;
+      let savedResult = false;
       void request.then((saved) => {
+        savedResult = saved;
         if (sequence === saveSequence.current) {
           const nextStatus = saved ? "saved" : "error";
           setStatus(nextStatus);
           current.current.onStatusChange?.(nextStatus);
         }
-      }).finally(() => { if (inFlight.current === request) inFlight.current = null; });
+      }).finally(() => {
+        if (inFlight.current === request) inFlight.current = null;
+        if (sequence === saveSequence.current && !savedResult) {
+          const latest = current.current;
+          if (latest.draft !== lastAttemptedDraft.current && latest.draft !== latest.noteContent && latest.originalContent != null) {
+            scheduleSave(latest.path, latest.draft, latest.noteContent, latest.originalContent);
+          }
+        }
+      });
     }, 650);
     timer.current = scheduled;
-    return () => window.clearTimeout(scheduled);
-  }, [draft, path, noteContent, originalContent, enabled]);
+  }, [enabled]);
+
+  useEffect(() => {
+    scheduleSave(path, draft, noteContent, originalContent);
+  }, [scheduleSave, path, draft, noteContent, originalContent]);
 
   const saveNow = useCallback(async () => {
     const value = current.current;

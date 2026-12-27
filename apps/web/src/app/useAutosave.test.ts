@@ -192,6 +192,47 @@ describe("useAutosave", () => {
     expect(result.current.status).toBe("saved");
   });
 
+  it("retries a newer draft when an autosave fails while further edits are in flight", async () => {
+    let resolveFirst: (value: boolean) => void;
+    const save = vi.fn()
+      .mockImplementationOnce(() => new Promise<boolean>(resolve => { resolveFirst = resolve; }))
+      .mockResolvedValue(true);
+    const onStatusChange = vi.fn();
+
+    const { result, rerender } = renderHook(
+      ({ draft, noteContent }) => useAutosave({ path: "/test/note.md", draft, noteContent, save, onStatusChange }),
+      { initialProps: { draft: "original content", noteContent: "original content" } }
+    );
+
+    rerender({ draft: "first change", noteContent: "original content" });
+    await act(async () => {
+      vi.advanceTimersByTime(650);
+    });
+
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledWith("/test/note.md", "first change", "original content");
+
+    // Edit again while the first save is still in flight.
+    rerender({ draft: "second change", noteContent: "original content" });
+    expect(save).toHaveBeenCalledTimes(1);
+
+    // The first save fails (e.g. quota exceeded); no dependency changes so the
+    // effect would not re-run on its own. The newer draft must still be retried.
+    await act(async () => {
+      resolveFirst!(false);
+    });
+    expect(result.current.status).toBe("error");
+
+    await act(async () => {
+      vi.advanceTimersByTime(650);
+    });
+
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save).toHaveBeenNthCalledWith(2, "/test/note.md", "second change", "original content");
+    expect(result.current.status).toBe("saved");
+    expect(onStatusChange).toHaveBeenLastCalledWith("saved");
+  });
+
   it("serializes autosaves and saves newer drafts against the latest content", async () => {
     let firstSaveResolve: (value: boolean) => void;
     const save = vi.fn()
