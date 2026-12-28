@@ -1,4 +1,5 @@
 import { flattenEntries, normalizeWorkspacePath, type Entry } from "./workspace.js";
+import { resolvePathSegments } from "./workspacePaths.js";
 
 /** Resolve a portable relative Markdown link to a workspace path. */
 export function resolveNoteLink(sourcePath: string, target: string): string | null {
@@ -68,13 +69,10 @@ export function resolveWorkspaceLink(from: string, href: string): { path: string
   let target: string;
   try { target = decodeURIComponent(href.split(/[?#]/, 1)[0]); } catch { return null; }
   if (!target) return null;
-  const parts = (target.startsWith("/") ? [] : from.split("/").slice(0, -1));
-  for (const part of target.split("/")) {
-    if (!part || part === ".") continue;
-    if (part === "..") { if (!parts.length) return null; parts.pop(); }
-    else parts.push(part);
-  }
-  return { path: parts.join("/"), kind: target.endsWith("/") ? "directory" : "file" };
+  const parent = target.startsWith("/") ? [] : from.split("/").slice(0, -1);
+  const resolved = resolvePathSegments([...parent, ...target.split("/")]);
+  if (!resolved) return null;
+  return { path: resolved.join("/"), kind: target.endsWith("/") ? "directory" : "file" };
 }
 
 /** Find a workspace entry matching the given link from the current note. */
