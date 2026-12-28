@@ -6,6 +6,17 @@ import { QuotaExceededError, isQuotaError } from "./quota";
 
 const DEFAULT_WORKSPACE_ID = "default";
 
+async function withQuota<T>(operation: string, fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    if (isQuotaError(error)) {
+      throw new QuotaExceededError(`Failed to ${operation}: storage quota exceeded`);
+    }
+    throw error;
+  }
+}
+
 export type ReadResult = { path: string; content: string; modifiedMs: number };
 
 export async function getWorkspaceTree(): Promise<WorkspaceTree | null> {
@@ -16,18 +27,9 @@ export async function getWorkspaceTree(): Promise<WorkspaceTree | null> {
 
 export async function saveWorkspaceTree(tree: WorkspaceTree): Promise<void> {
   const db = await getDB();
-  try {
-    await db.put("workspace", {
-      id: DEFAULT_WORKSPACE_ID,
-      tree,
-      updatedAt: Date.now(),
-    });
-  } catch (error) {
-    if (isQuotaError(error)) {
-      throw new QuotaExceededError("Failed to save workspace: storage quota exceeded");
-    }
-    throw error;
-  }
+  await withQuota("save workspace", () =>
+    db.put("workspace", { id: DEFAULT_WORKSPACE_ID, tree, updatedAt: Date.now() })
+  );
 }
 
 async function getFile(workspaceId: string, path: string): Promise<{ content: string; modifiedMs: number } | null> {
@@ -44,20 +46,9 @@ export async function putFile(workspaceId: string, path: string, content: string
   const db = await getDB();
   const normalizedPath = normalizePath(path);
   const id = `${workspaceId}:${normalizedPath}`;
-  try {
-    await db.put("files", {
-      id,
-      workspaceId,
-      path: normalizedPath,
-      content,
-      modifiedMs,
-    });
-  } catch (error) {
-    if (isQuotaError(error)) {
-      throw new QuotaExceededError("Failed to write file: storage quota exceeded");
-    }
-    throw error;
-  }
+  await withQuota("write file", () =>
+    db.put("files", { id, workspaceId, path: normalizedPath, content, modifiedMs })
+  );
 }
 
 async function deleteFileRecord(workspaceId: string, path: string): Promise<void> {
@@ -152,23 +143,9 @@ async function addToTrash(
 ): Promise<void> {
   const db = await getDB();
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-  try {
-    await db.put("trash", {
-      id,
-      workspaceId,
-      path,
-      kind,
-      content,
-      metadata,
-      deletedAt: Date.now(),
-      restorable,
-    });
-  } catch (error) {
-    if (isQuotaError(error)) {
-      throw new QuotaExceededError("Failed to move to trash: storage quota exceeded");
-    }
-    throw error;
-  }
+  await withQuota("move to trash", () =>
+    db.put("trash", { id, workspaceId, path, kind, content, metadata, deletedAt: Date.now(), restorable })
+  );
 }
 
 export async function deleteFile(rootPath: string, path: string): Promise<string> {
