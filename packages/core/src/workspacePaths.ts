@@ -1,16 +1,22 @@
+/** Walk path segments, collapsing `.` and `..`; returns null when `..` escapes the root. */
+export function resolvePathSegments(parts: string[]): string[] | null {
+  const resolved: string[] = [];
+  for (const part of parts) {
+    if (!part || part === ".") continue;
+    if (part === "..") {
+      if (!resolved.length) return null;
+      resolved.pop();
+    } else resolved.push(part);
+  }
+  return resolved;
+}
+
 /** Normalize a workspace-relative path; reject absolute paths and traversal. */
 export function normalizeWorkspacePath(input: string): string | null {
   const value = input.replace(/\\/g, "/");
   if (value.startsWith("/") || /^[a-zA-Z]:\//.test(value)) return null;
-  const parts: string[] = [];
-  for (const part of value.split("/")) {
-    if (!part || part === ".") continue;
-    if (part === "..") {
-      if (!parts.length) return null;
-      parts.pop();
-    } else parts.push(part);
-  }
-  return parts.join("/");
+  const resolved = resolvePathSegments(value.split("/"));
+  return resolved ? resolved.join("/") : null;
 }
 
 /** Show Markdown files plus everything under conventional docs/specs folders. */
