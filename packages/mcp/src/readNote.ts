@@ -41,7 +41,19 @@ export async function readNote(root: string, relativePath: string): Promise<Read
     const buffer = Buffer.alloc(maxContentBytes + 1);
     const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
     const truncated = bytesRead > maxContentBytes;
-    const content = buffer.subarray(0, Math.min(bytesRead, maxContentBytes)).toString("utf-8");
+
+    // Decode whole UTF-8 characters only. A byte slice can end mid-sequence, in
+    // which case the decoder emits a replacement character whose re-encoding can
+    // push the result past the byte cap. Trim trailing whole characters until the
+    // encoded content fits within maxContentBytes so the final output never
+    // exceeds MAX_NOTE_BYTES once the marker is appended.
+    let content = buffer.subarray(0, Math.min(bytesRead, maxContentBytes)).toString("utf-8");
+    if (truncated) {
+      while (Buffer.byteLength(content) > maxContentBytes) {
+        content = content.slice(0, -1);
+      }
+    }
+
     return {
       path: relativePath,
       content: truncated ? `${content}${marker}` : content,
