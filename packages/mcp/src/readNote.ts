@@ -1,4 +1,4 @@
-import { promises as fs } from "fs";
+import { promises as fs, type Stats } from "fs";
 import { validateWorkspaceRelativePath, assertWorkspacePath, isMarkdownFile, WorkspaceError } from "./workspace.js";
 
 const MAX_NOTE_BYTES = 64 * 1024;
@@ -22,7 +22,7 @@ export async function readNote(root: string, relativePath: string): Promise<Read
     throw new WorkspaceError("Note not found");
   }
 
-  let stats: Awaited<ReturnType<typeof fs.stat>>;
+  let stats: Stats;
   try {
     stats = await fs.stat(canonicalPath);
   } catch {
