@@ -65,4 +65,20 @@ describe("makeExcerpt", () => {
     const excerpt = makeExcerpt(sourceText, "target");
     expect(excerpt).toContain("target");
   });
+
+  it("spans from first to last occurrence when the same query word appears multiple times", () => {
+    const content = "first alpha middle alpha last";
+    const excerpt = makeExcerpt(content, "alpha");
+    expect(excerpt).toContain("first alpha middle alpha last");
+    expect(excerpt.startsWith("…")).toBe(false);
+    expect(excerpt.endsWith("…")).toBe(false);
+  });
+
+  it("spans across multiple occurrences with context padding", () => {
+    const content = "A".repeat(60) + " alpha " + "B".repeat(60) + " alpha " + "C".repeat(100);
+    const excerpt = makeExcerpt(content, "alpha");
+    expect(excerpt).toContain("alpha");
+    expect(excerpt.startsWith("…")).toBe(true);
+    expect(excerpt.endsWith("…")).toBe(true);
+  });
 });
