@@ -181,6 +181,27 @@ describe("workspace platform quota handling", () => {
     await expect(deleteFile("/", "test.md")).rejects.toThrow(QuotaExceededError);
   });
 
+  it("deleteFile does not delete file record when addToTrash fails with quota error", async () => {
+    const entryWithMetadata = {
+      ...defaultTree,
+      tree: {
+        ...defaultTree.tree,
+        entries: [{ name: "test.md", path: "test.md", kind: "file" as const, metadata: { tags: {}, icon: "", favorite: false } }],
+      },
+    };
+    mockGet.mockResolvedValueOnce(entryWithMetadata);
+    mockGetFromIndex.mockResolvedValue(defaultFile);
+    mockPut.mockRejectedValueOnce(QUOTA_ERROR);
+
+    try {
+      await deleteFile("/", "test.md");
+    } catch {
+      // Expected to throw
+    }
+
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
   it("moveFile throws QuotaExceededError when putFile fails with quota error", async () => {
     mockGetFromIndex.mockResolvedValueOnce(defaultFileForMove);
     mockPut.mockRejectedValueOnce(QUOTA_ERROR);

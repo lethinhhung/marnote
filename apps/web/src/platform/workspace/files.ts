@@ -154,11 +154,11 @@ export async function deleteFile(rootPath: string, path: string): Promise<string
   const normalizedPath = normalizePath(path);
   const file = await getFile(tree.path, normalizedPath);
   if (!file) throw new Error(`File not found: ${path}`);
-  await deleteFileRecord(tree.path, normalizedPath);
   const entry = findEntry(tree.entries, normalizedPath);
   if (entry?.metadata) {
     await addToTrash(tree.path, normalizedPath, "file", file.content, entry.metadata, true);
   }
+  await deleteFileRecord(tree.path, normalizedPath);
   tree.entries = removeEntryFromTree(tree.entries, normalizedPath);
   await saveWorkspaceTree(tree);
   return normalizedPath;
