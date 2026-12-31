@@ -69,4 +69,29 @@ describe("useNoteTabs", () => {
     act(() => result.current.reorder("Third.md", "First.md"));
     expect(result.current.tabs).toEqual(["Third.md", "First.md", "Folder/Second.md"]);
   });
+
+  it("saves only the closed tab's draft when closing a non-active dirty tab in auto mode", async () => {
+    const savedData = {
+      tabs: ["First.md", "Folder/Second.md"],
+      recent: ["First.md"],
+      active: "First.md",
+      drafts: { "First.md": "edited first", "Folder/Second.md": "edited second" },
+      originals: { "First.md": "original first", "Folder/Second.md": "original second" },
+      dirty: ["First.md", "Folder/Second.md"],
+    };
+    localStorage.setItem(storageKey(tree.path), JSON.stringify(savedData));
+    const save = vi.fn().mockResolvedValue(true);
+    const select = vi.fn();
+    const note = { path: "First.md", content: "original first" };
+    const { result } = renderHook(() => useNoteTabs({
+      tree, note, save, select, clear: vi.fn(), manual: false, askUnsaved: vi.fn(),
+    }));
+    select.mockClear();
+    await act(async () => {
+      await result.current.closeTab("Folder/Second.md");
+    });
+    expect(save).toHaveBeenCalledWith("Folder/Second.md", "edited second", "original second");
+    expect(save).not.toHaveBeenCalledWith("First.md", "edited first", "original first");
+    expect(select).not.toHaveBeenCalled();
+  });
 });
