@@ -23,6 +23,17 @@ export function findEntry(entries: Entry[], path: string): Entry | undefined {
   return undefined;
 }
 
+function findDirectory(entries: Entry[], path: string): Entry | undefined {
+  for (const entry of entries) {
+    if (entry.path === path && entry.kind === "directory") return entry;
+    if (entry.children) {
+      const found = findDirectory(entry.children, path);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
 export function updateEntryInTree(
   entries: Entry[],
   targetPath: string,
@@ -59,6 +70,9 @@ export function addEntryToTree(
     ];
   }
   const parentPath = parts.slice(0, -1).join("/");
+  if (!findDirectory(entries, parentPath)) {
+    throw new Error("Parent directory does not exist");
+  }
   const name = parts[parts.length - 1];
   const insert = (items: Entry[]): Entry[] => items.map(entry => {
     if (entry.path === parentPath && entry.kind === "directory") {
@@ -87,6 +101,9 @@ export function moveEntryInTree(entries: Entry[], sourcePath: string, destPath: 
     return [...removeResult, entryToMove];
   }
   const parentPath = destParts.slice(0, -1).join("/");
+  if (!findDirectory(removeResult, parentPath)) {
+    throw new Error("Parent directory does not exist");
+  }
   const insert = (items: Entry[]): Entry[] => items.map(entry => entry.path === parentPath && entry.kind === "directory"
     ? { ...entry, children: [...(entry.children ?? []), entryToMove] }
     : entry.children ? { ...entry, children: insert(entry.children) } : entry);
