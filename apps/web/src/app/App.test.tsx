@@ -120,10 +120,10 @@ describe("App autosave quota failure", () => {
   });
 
   it("allows retry after quota failure by triggering saveNow", async () => {
-    let failOnce = true;
+    let failCount = 0;
     workspace.save.mockImplementation(async () => {
-      if (failOnce) {
-        failOnce = false;
+      failCount += 1;
+      if (failCount <= 2) {
         workspace.setError("Failed to write file: storage quota exceeded");
         return false;
       }
@@ -151,7 +151,6 @@ describe("App autosave quota failure", () => {
 
     expect(editor).toHaveValue("hello world");
 
-    failOnce = false;
     await act(async () => {
       // Trigger manual save via Ctrl+S
       fireEvent.keyDown(window, { key: "s", ctrlKey: true, metaKey: false });
