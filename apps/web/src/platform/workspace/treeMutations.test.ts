@@ -173,3 +173,17 @@ describe("updateEntryMetadataInTree", () => {
     expect(entries[0]?.metadata).toBeUndefined();
   });
 });
+
+describe("moveEntryInTree edge cases", () => {
+  it("throws when destination parent doesn't exist", () => {
+    const entries = [file("a.md"), folder("docs")];
+    expect(() => moveEntryInTree(entries, "a.md", "nonexistent/a.md")).toThrow("Parent directory does not exist");
+  });
+});
+
+describe("addEntryToTree edge cases", () => {
+  it("throws when parent doesn't exist", () => {
+    const entries = [folder("docs")];
+    expect(() => addEntryToTree(entries, "nonexistent/note.md", "file", false, 1)).toThrow("Parent directory does not exist");
+  });
+});
