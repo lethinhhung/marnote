@@ -173,3 +173,41 @@ describe("collectTags consistency with note matching", () => {
     expect(results.tags).toHaveLength(0);
   });
 });
+
+describe("search result excerpts", () => {
+  it("highlights the matched title text for a Title source", () => {
+    const entries: Entry[] = [{ name: "Meeting.md", path: "notes/Meeting.md", kind: "file" }];
+    const results = searchWorkspace(entries, "meeting");
+
+    expect(results.notes[0]?.source).toBe("Title");
+    expect(results.notes[0]?.excerpt).toBe("Meeting");
+  });
+
+  it("highlights the matched path for a Folder source", () => {
+    const entries: Entry[] = [{ name: "Meeting.md", path: "notes/Meeting.md", kind: "file" }];
+    const results = searchWorkspace(entries, "notes");
+
+    expect(results.notes[0]?.source).toBe("Folder");
+    expect(results.notes[0]?.excerpt).toBe("notes/Meeting.md");
+  });
+
+  it("highlights the matched content for a Content source", () => {
+    const entries: Entry[] = [{ name: "note.md", path: "note.md", kind: "file" }];
+    const contents = { "note.md": "quarterly planning summary" };
+    const results = searchWorkspace(entries, "quarterly", contents);
+
+    expect(results.notes[0]?.source).toBe("Content");
+    expect(results.notes[0]?.excerpt).toContain("quarterly");
+    expect(results.notes[0]?.excerpt).not.toMatch(/^…/);
+  });
+
+  it("highlights the matched tag for a Tag source", () => {
+    const entries: Entry[] = [
+      { name: "note.md", path: "note.md", kind: "file", metadata: { tags: ["urgent"] } },
+    ];
+    const results = searchWorkspace(entries, "urgent");
+
+    expect(results.notes[0]?.source).toBe("Tag");
+    expect(results.notes[0]?.excerpt).toBe("urgent");
+  });
+});
