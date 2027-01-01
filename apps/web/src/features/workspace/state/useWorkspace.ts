@@ -38,12 +38,8 @@ export function useWorkspace() {
       setError(String(e));
     }
   }, []);
-  const open = (_target?: string) => run(async () => { setTree(await openDefaultWorkspace()); setNote(null); });
-  const openDefault = () => run(async () => {
-    const workspace = await openDefaultWorkspace();
-    setTree(workspace);
-    setNote(null);
-  });
+  const openDefault = () => run(async () => { setTree(await openDefaultWorkspace()); setNote(null); });
+  const open = (_target?: string) => openDefault();
   const openLastOrDefault = () => run(async () => {
     const fallback = await openDefaultWorkspace();
     setTree(fallback);
