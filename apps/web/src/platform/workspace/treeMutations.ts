@@ -12,26 +12,37 @@ export type Entry = {
   children?: Entry[];
 };
 
-export function findEntry(entries: Entry[], path: string): Entry | undefined {
+function findWhere(entries: Entry[], predicate: (entry: Entry) => boolean): Entry | undefined {
   for (const entry of entries) {
-    if (entry.path === path) return entry;
+    if (predicate(entry)) return entry;
     if (entry.children) {
-      const found = findEntry(entry.children, path);
+      const found = findWhere(entry.children, predicate);
       if (found) return found;
     }
   }
   return undefined;
 }
 
+export function findEntry(entries: Entry[], path: string): Entry | undefined {
+  return findWhere(entries, (entry) => entry.path === path);
+}
+
 function findDirectory(entries: Entry[], path: string): Entry | undefined {
-  for (const entry of entries) {
-    if (entry.path === path && entry.kind === "directory") return entry;
+  return findWhere(entries, (entry) => entry.path === path && entry.kind === "directory");
+}
+
+function updateEntries(
+  entries: Entry[],
+  targetPath: string,
+  mutate: (entry: Entry) => Entry
+): Entry[] {
+  return entries.map((entry) => {
+    if (entry.path === targetPath) return mutate(entry);
     if (entry.children) {
-      const found = findDirectory(entry.children, path);
-      if (found) return found;
+      return { ...entry, children: updateEntries(entry.children, targetPath, mutate) };
     }
-  }
-  return undefined;
+    return entry;
+  });
 }
 
 export function updateEntryInTree(
@@ -40,15 +51,11 @@ export function updateEntryInTree(
   isEmpty: boolean,
   modifiedMs: number
 ): Entry[] {
-  return entries.map((entry) => {
-    if (entry.path === targetPath) {
-      return { ...entry, isEmpty, modifiedMs };
-    }
-    if (entry.children) {
-      return { ...entry, children: updateEntryInTree(entry.children, targetPath, isEmpty, modifiedMs) };
-    }
-    return entry;
-  });
+  return updateEntries(entries, targetPath, (entry) => ({
+    ...entry,
+    isEmpty,
+    modifiedMs,
+  }));
 }
 
 export function addEntryToTree(
@@ -74,11 +81,12 @@ export function addEntryToTree(
     throw new Error("Parent directory does not exist");
   }
   const name = parts[parts.length - 1];
-  const insert = (items: Entry[]): Entry[] => items.map(entry => {
+  const child = { name, path: targetPath, kind, isEmpty, modifiedMs, metadata, children: kind === "directory" ? [] : undefined };
+  const insert = (items: Entry[]): Entry[] => items.map((entry) => {
     if (entry.path === parentPath && entry.kind === "directory") {
       const children = entry.children ?? [];
-      if (children.some(child => child.path === targetPath)) return entry;
-      return { ...entry, children: [...children, { name, path: targetPath, kind, isEmpty, modifiedMs, metadata, children: kind === "directory" ? [] : undefined }] };
+      if (children.some((child) => child.path === targetPath)) return entry;
+      return { ...entry, children: [...children, child] };
     }
     return entry.children ? { ...entry, children: insert(entry.children) } : entry;
   });
@@ -104,7 +112,7 @@ export function moveEntryInTree(entries: Entry[], sourcePath: string, destPath: 
   if (!findDirectory(removeResult, parentPath)) {
     throw new Error("Parent directory does not exist");
   }
-  const insert = (items: Entry[]): Entry[] => items.map(entry => entry.path === parentPath && entry.kind === "directory"
+  const insert = (items: Entry[]): Entry[] => items.map((entry) => entry.path === parentPath && entry.kind === "directory"
     ? { ...entry, children: [...(entry.children ?? []), entryToMove] }
     : entry.children ? { ...entry, children: insert(entry.children) } : entry);
   return insert(removeResult);
@@ -128,13 +136,8 @@ export function updateEntryMetadataInTree(
   targetPath: string,
   metadata: UpdateEntryMetadataInput
 ): Entry[] {
-  return entries.map((entry) => {
-    if (entry.path === targetPath) {
-      return { ...entry, metadata: { ...entry.metadata, ...metadata } };
-    }
-    if (entry.children) {
-      return { ...entry, children: updateEntryMetadataInTree(entry.children, targetPath, metadata) };
-    }
-    return entry;
-  });
+  return updateEntries(entries, targetPath, (entry) => ({
+    ...entry,
+    metadata: { ...entry.metadata, ...metadata },
+  }));
 }
