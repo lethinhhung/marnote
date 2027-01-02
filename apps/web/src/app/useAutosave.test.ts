@@ -213,4 +213,40 @@ describe("useAutosave", () => {
     await act(async () => { vi.advanceTimersByTime(650); });
     expect(save).toHaveBeenNthCalledWith(2, "/test/note.md", "second change", "first change");
   });
+
+  it("retries autosave with latest draft after a failed save", async () => {
+    let firstSaveResolve: (value: boolean) => void;
+    const save = vi.fn()
+      .mockImplementationOnce(() => new Promise<boolean>(resolve => { firstSaveResolve = resolve; }))
+      .mockResolvedValueOnce(true);
+    const onStatusChange = vi.fn();
+
+    const { result, rerender } = renderHook(
+      ({ draft }) =>
+        useAutosave({
+          path: "/test/note.md",
+          draft,
+          noteContent: "original content",
+          save,
+          onStatusChange,
+        }),
+      { initialProps: { draft: "original content" } }
+    );
+
+    rerender({ draft: "change1" });
+    await act(async () => { vi.advanceTimersByTime(650); });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledWith("/test/note.md", "change1", "original content");
+
+    rerender({ draft: "change2" });
+    expect(save).toHaveBeenCalledTimes(1);
+
+    await act(async () => { firstSaveResolve!(false); });
+    expect(onStatusChange).toHaveBeenCalledWith("error");
+
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save).toHaveBeenLastCalledWith("/test/note.md", "change2", "original content");
+    expect(result.current.status).toBe("saved");
+    expect(onStatusChange).toHaveBeenCalledWith("saved");
+  });
 });
