@@ -37,6 +37,18 @@ describe("folderMatches", () => {
     expect(folderMatches("#work/note.md", "#work")).toBe(true);
     expect(folderMatches("note.md", "#work")).toBe(false);
   });
+
+  it("tolerates a trailing slash in the folder filter", () => {
+    expect(folderMatches("work/note.md", "work/")).toBe(true);
+    expect(folderMatches("work/sub/note.md", "work/sub/")).toBe(true);
+    expect(folderMatches("work/note.md", "work///")).toBe(true);
+    expect(folderMatches("other/note.md", "work/")).toBe(false);
+  });
+
+  it("treats a folder filter of only slashes as matching everything", () => {
+    expect(folderMatches("any/path.md", "/")).toBe(true);
+    expect(folderMatches("any/path.md", "///")).toBe(true);
+  });
 });
 
 describe("hasWords", () => {
