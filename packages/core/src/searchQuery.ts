@@ -22,8 +22,8 @@ export function parseSearchQuery(query: string): SearchFilter {
 
 const hasWords = (value: string, words: string[]) => words.every(word => value.includes(word));
 const folderMatches = (path: string, folder: string) => {
-  if (!folder) return true;
-  const lowerFolder = folder.toLocaleLowerCase();
+  const lowerFolder = folder.toLocaleLowerCase().replace(/\/+$/, "");
+  if (!lowerFolder) return true;
   const lowerPath = path.toLocaleLowerCase();
   if (lowerFolder.includes("/")) {
     return lowerPath === lowerFolder || lowerPath.startsWith(lowerFolder + "/");
