@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { searchWorkspace } from "./searchMatching.js";
+import { searchWorkspace, searchWorkspacePage } from "./searchMatching.js";
 import { WorkspaceEntry } from "./workspace.js";
 
 function dir(name: string, path: string, children: WorkspaceEntry[] = []): WorkspaceEntry {
@@ -48,5 +48,49 @@ describe("searchWorkspace - basic behavior", () => {
 
     const resultsMax = searchWorkspace(manyFiles, "Note", { limit: 200 });
     expect(resultsMax).toHaveLength(100);
+  });
+});
+
+describe("searchWorkspacePage - pagination metadata", () => {
+  it("returns total count of all matches before limit is applied", () => {
+    const manyFiles: WorkspaceEntry[] = [
+      dir("Notes", "Notes", Array.from({ length: 25 }, (_, i) => file(`Note${i}.md`, `Notes/Note${i}.md`))),
+    ];
+    const page = searchWorkspacePage(manyFiles, "Note");
+    expect(page.matches).toHaveLength(20);
+    expect(page.total).toBe(25);
+  });
+
+  it("returns total equal to matches length when under default limit", () => {
+    const fewFiles: WorkspaceEntry[] = [
+      dir("Notes", "Notes", [
+        file("Note1.md", "Notes/Note1.md"),
+        file("Note2.md", "Notes/Note2.md"),
+      ]),
+    ];
+    const page = searchWorkspacePage(fewFiles, "Note");
+    expect(page.matches).toHaveLength(2);
+    expect(page.total).toBe(2);
+  });
+
+  it("returns total reflecting all matches when custom limit is lower than total", () => {
+    const manyFiles: WorkspaceEntry[] = [
+      dir("Notes", "Notes", Array.from({ length: 30 }, (_, i) => file(`Note${i}.md`, `Notes/Note${i}.md`))),
+    ];
+    const page = searchWorkspacePage(manyFiles, "Note", { limit: 10 });
+    expect(page.matches).toHaveLength(10);
+    expect(page.total).toBe(30);
+  });
+
+  it("returns zero total and empty matches for empty query", () => {
+    const page = searchWorkspacePage(sampleTree, "");
+    expect(page.matches).toEqual([]);
+    expect(page.total).toBe(0);
+  });
+
+  it("returns zero total and empty matches for no matches", () => {
+    const page = searchWorkspacePage(sampleTree, "nonexistent");
+    expect(page.matches).toEqual([]);
+    expect(page.total).toBe(0);
   });
 });
