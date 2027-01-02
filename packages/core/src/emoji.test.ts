@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   emojiForShortcode,
+  emojiShortcodeMap,
+  emojiShortcodes,
   matchingEmojiShortcodes,
 } from "./emoji.js";
 
@@ -33,5 +35,15 @@ describe("matchingEmojiShortcodes", () => {
 
   it("caps results at eight", () => {
     expect(matchingEmojiShortcodes("").length).toBe(8);
+  });
+});
+
+describe("emojiShortcodes and emojiShortcodeMap", () => {
+  it("exposes the full shortcode list and map", () => {
+    expect(emojiShortcodes).toContain("smile");
+    expect(emojiShortcodes).toContain("heart");
+    expect(emojiShortcodes).toContain("pizza");
+    expect(emojiShortcodeMap["heart"]).toBe("❤️");
+    expect(emojiShortcodeMap["pizza"]).toBe("🍕");
   });
 });
