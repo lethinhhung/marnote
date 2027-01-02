@@ -22,6 +22,7 @@ export function useAutosave({
   const saveSequence = useRef(0);
   const timer = useRef<number | null>(null);
   const inFlight = useRef<Promise<boolean> | null>(null);
+  const saveNowRef = useRef<(() => Promise<boolean>) | null>(null);
   const [status, setStatus] = useState<"saved" | "saving" | "error">("saved");
   const current = useRef({ path, draft, noteContent, originalContent, save, onStatusChange });
   current.current = { path, draft, noteContent, originalContent, save, onStatusChange };
@@ -51,6 +52,9 @@ export function useAutosave({
           setStatus(nextStatus);
           current.current.onStatusChange?.(nextStatus);
         }
+        if (!saved && saveNowRef.current) {
+          void saveNowRef.current();
+        }
       }).finally(() => { if (inFlight.current === request) inFlight.current = null; });
     }, 650);
     timer.current = scheduled;
@@ -63,7 +67,7 @@ export function useAutosave({
     if (value.originalContent == null) return false;
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = null;
-    if (inFlight.current && !await inFlight.current) return false;
+    if (inFlight.current) await inFlight.current;
     const latest = current.current;
     if (!latest.path || latest.noteContent === undefined || latest.draft === latest.noteContent) return true;
     if (latest.originalContent == null) return false;
@@ -84,5 +88,6 @@ export function useAutosave({
       if (inFlight.current === request) inFlight.current = null;
     }
   }, []);
+  saveNowRef.current = saveNow;
   return { status, saveSequence, saveNow };
 }
